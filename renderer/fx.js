@@ -570,6 +570,8 @@
     const password = $('#fxAccountPass').value;
     const msg = $('#fxAccountMsg');
     if (!username || !password) { msg.textContent = '请输入用户名和密码'; return; }
+    msg.textContent = '请阅读隐私条款…';
+    await showPrivacyModal();
     msg.textContent = '登录中…';
     try {
       const data = await apiRequest('/auth/login', { method: 'POST', body: JSON.stringify({ username, password }) });
@@ -587,6 +589,8 @@
     const password = $('#fxAccountPass').value;
     const msg = $('#fxAccountMsg');
     if (!username || !password) { msg.textContent = '请输入用户名和密码'; return; }
+    msg.textContent = '请阅读隐私条款…';
+    await showPrivacyModal();
     msg.textContent = '注册中…';
     try {
       const data = await apiRequest('/auth/register', { method: 'POST', body: JSON.stringify({ username, password }) });
@@ -1347,3 +1351,113 @@
 
   window.FX = { applyAppearance, refreshAvatar, showCrashCard, state };
 })();
+
+// ============ 隐私条款强制阅读 ============
+const PRIVACY_PAGES = [
+  {
+    title: '一、账号与数据安全',
+    body: `<p><strong>1. 启动器账号与游戏账号完全隔离</strong></p>
+<p>BMCL 启动器账号仅用于同步付费权限、收藏数据等启动器功能，与您的 Minecraft 游戏账号（包括离线账号、正版账号、第三方登录账号）完全独立。我们绝不会要求您提供 Minecraft 游戏密码，也不会以任何形式存储您的游戏登录凭证。</p>
+<p><strong>2. 账号信息存储</strong></p>
+<p>注册启动器账号时，我们仅收集您设置的用户名和密码（经 SHA-256 哈希处理后存储）。密码不会以明文形式保存，也无法被管理员查看。请勿使用与其他平台相同的密码。</p>
+<p><strong>3. 数据存储位置</strong></p>
+<p>您的启动器账号数据（用户名、密码哈希、付费权限状态、收藏列表等）存储于 GitHub 私有仓库及服务器内存中。我们不会将您的个人信息出售给第三方。</p>
+<p><strong>4. 本地数据</strong></p>
+<p>启动器的设置、游戏版本信息、存档数据等均保存在您的本地设备上，我们不会上传您的本地游戏文件。</p>`
+  },
+  {
+    title: '二、付费服务与单据审核',
+    body: `<p><strong>1. 付费功能</strong></p>
+<p>部分高级功能（如自定义动态背景、增强 AI 助手公共 API 额度）需通过爱发电支付后由管理员人工开通。免费用户始终可以使用启动器的全部基础功能。</p>
+<p><strong>2. 单据提交</strong></p>
+<p>支付完成后，您需要在启动器中提交爱发电订单号、支付截图链接及启动器账号名。这些信息仅用于验证支付真实性并开通对应权限。</p>
+<p><strong>3. 权限开通时效</strong></p>
+<p>管理员审核通过后，付费权限通常立即生效，有效期为 1 年。权限到期后相关功能将恢复为免费状态，您可以再次支付续期。</p>
+<p><strong>4. 退款政策</strong></p>
+<p>由于权限开通为人工操作且涉及虚拟服务，权限开通后原则上不支持退款。如遇特殊情况，请联系管理员协商处理。</p>
+<p><strong>5. 禁止滥用</strong></p>
+<p>禁止通过伪造单据、盗用他人订单号等方式骗取付费权限。一经发现，将永久封禁启动器账号并保留追究法律责任的权利。</p>`
+  },
+  {
+    title: '三、第三方服务与免责声明',
+    body: `<p><strong>1. 音乐播放服务</strong></p>
+<p>启动器内置音乐播放器使用哔哩哔哩（B站）及网易云音乐公开 API 进行搜索与播放。相关音频内容的版权归属原平台及创作者所有。启动器仅提供技术接入，不对第三方 API 的可用性、稳定性及内容合法性负责。</p>
+<p><strong>2. 服务器推荐</strong></p>
+<p>服务器推荐信息来源于"我的世界服务器网"等公开平台。启动器不对推荐服务器的安全性、稳定性及运营行为负责，请您自行判断并谨慎加入。</p>
+<p><strong>3. AI 助手</strong></p>
+<p>增强 AI 助手功能使用 DeepSeek 等第三方大语言模型服务。AI 生成内容仅供参考，不代表 BMCL 官方立场。请勿向 AI 透露个人敏感信息。</p>
+<p><strong>4. 免责声明</strong></p>
+<p>BMCL 启动器为免费开源软件，按"现状"提供，不保证无错误或中断。因使用本软件导致的任何直接或间接损失，开发者不承担赔偿责任。</p>
+<p><strong>5. 条款变更</strong></p>
+<p>我们保留随时更新本条款的权利。重大变更将在启动器及官网公告。继续使用即表示您接受更新后的条款。</p>
+<p style="margin-top:20px;color:var(--fx-accent,#6c5ce7);"><strong>点击"同意并继续"即表示您已完整阅读并同意上述全部条款。</strong></p>`
+  }
+];
+
+let privacyPage = 0;
+let privacyTimer = null;
+let privacyResolve = null;
+
+function showPrivacyModal() {
+  return new Promise((resolve) => {
+    privacyResolve = resolve;
+    privacyPage = 0;
+    const modal = document.getElementById('privacyModal');
+    modal.style.display = 'flex';
+    renderPrivacyPage();
+  });
+}
+
+function renderPrivacyPage() {
+  const content = document.getElementById('privacyContent');
+  const indicator = document.getElementById('privacyPageIndicator');
+  const prevBtn = document.getElementById('privacyPrev');
+  const nextBtn = document.getElementById('privacyNext');
+  const agreeBtn = document.getElementById('privacyAgree');
+  const timerEl = document.getElementById('privacyTimer');
+
+  content.innerHTML = `<h4 style="margin-top:0;color:var(--fx-text,#fff);">${PRIVACY_PAGES[privacyPage].title}</h4>${PRIVACY_PAGES[privacyPage].body}`;
+  indicator.textContent = `第 ${privacyPage + 1} / ${PRIVACY_PAGES.length} 页`;
+  prevBtn.style.display = privacyPage > 0 ? 'inline-block' : 'none';
+  nextBtn.style.display = privacyPage < PRIVACY_PAGES.length - 1 ? 'inline-block' : 'none';
+  agreeBtn.style.display = privacyPage === PRIVACY_PAGES.length - 1 ? 'inline-block' : 'none';
+
+  // 重置倒计时
+  nextBtn.disabled = true;
+  agreeBtn.disabled = true;
+  let seconds = 10;
+  timerEl.textContent = `请阅读 ${seconds} 秒后可继续`;
+  clearInterval(privacyTimer);
+  privacyTimer = setInterval(() => {
+    seconds--;
+    timerEl.textContent = seconds > 0 ? `请阅读 ${seconds} 秒后可继续` : '您已阅读完毕，可以继续';
+    if (seconds <= 0) {
+      clearInterval(privacyTimer);
+      nextBtn.disabled = false;
+      agreeBtn.disabled = false;
+    }
+  }, 1000);
+}
+
+document.getElementById('privacyPrev').addEventListener('click', () => {
+  if (privacyPage > 0) {
+    privacyPage--;
+    renderPrivacyPage();
+  }
+});
+
+document.getElementById('privacyNext').addEventListener('click', () => {
+  if (privacyPage < PRIVACY_PAGES.length - 1) {
+    privacyPage++;
+    renderPrivacyPage();
+  }
+});
+
+document.getElementById('privacyAgree').addEventListener('click', () => {
+  clearInterval(privacyTimer);
+  document.getElementById('privacyModal').style.display = 'none';
+  if (privacyResolve) {
+    privacyResolve(true);
+    privacyResolve = null;
+  }
+});
