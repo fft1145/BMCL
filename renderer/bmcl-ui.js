@@ -545,7 +545,7 @@
     if (!SERVERS.length) {
       el.innerHTML = '<div class="ut-empty-row">正在从我的世界服务器网获取推荐…</div>';
       try {
-        var res = await fetch('https://bmcl26.traesite.cn/api/servers/recommend');
+        var res = await fetch('https://bmcl26.netlify.app/api/servers/recommend');
         var data = await res.json();
         SERVERS = (data.servers || []).map(function (s) {
           return { n: s.name, ip: s.ip, on: s.players || '未知' };
