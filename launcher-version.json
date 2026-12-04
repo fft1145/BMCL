@@ -1,20 +1,20 @@
 {
-  "version": "2.6.12",
-  "name": "BMCL 2.6.12",
-  "tag": "v2.6.12",
-  "publishedAt": "2026-11-28",
+  "version": "2.7.0",
+  "name": "BMCL 2.7.0",
+  "tag": "v2.7.0",
+  "publishedAt": "2026-12-05",
   "pageUrl": "https://bmcl26.netlify.app/#download",
-  "notes": "2.6.12\n- 竖栏去掉实用，合并进主页\n- 修复按钮重复文字\n- 版本号升至 2.6.12",
+  "notes": "2.7.0\n- 启动器、源码包与完整包版本号统一升至 2.7.0\n- 同步更新 GitHub Release 与 BMCL 官网下载",
   "assets": [
     {
       "name": "fft1145-portable.exe",
-      "url": "https://github.com/fft1145/BMCL/releases/download/v2.6.12/Better-MC-Launcher.exe",
-      "size": 74785079,
+      "url": "https://github.com/fft1145/BMCL/releases/download/v2.7.0/Better-MC-Launcher.exe",
+      "size": 74780940,
       "mirrors": [
-        "https://gh-proxy.com/https://github.com/fft1145/BMCL/releases/download/v2.6.12/Better-MC-Launcher.exe",
-        "https://ghproxy.net/https://github.com/fft1145/BMCL/releases/download/v2.6.12/Better-MC-Launcher.exe",
-        "https://ghfast.top/https://github.com/fft1145/BMCL/releases/download/v2.6.12/Better-MC-Launcher.exe",
-        "https://github.moeyy.xyz/https://github.com/fft1145/BMCL/releases/download/v2.6.12/Better-MC-Launcher.exe"
+        "https://gh-proxy.com/https://github.com/fft1145/BMCL/releases/download/v2.7.0/Better-MC-Launcher.exe",
+        "https://ghproxy.net/https://github.com/fft1145/BMCL/releases/download/v2.7.0/Better-MC-Launcher.exe",
+        "https://ghfast.top/https://github.com/fft1145/BMCL/releases/download/v2.7.0/Better-MC-Launcher.exe",
+        "https://github.moeyy.xyz/https://github.com/fft1145/BMCL/releases/download/v2.7.0/Better-MC-Launcher.exe"
       ]
     }
   ],
