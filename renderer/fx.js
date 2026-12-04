@@ -23,7 +23,7 @@
     launcherAccount: null
   };
 
-  const API_BASE = 'https://bmcl26.netlify.app/api';
+  const API_BASE = 'https://bmcl26.traesite.cn/api';
 
   function esc(text) {
     return String(text == null ? '' : text)
