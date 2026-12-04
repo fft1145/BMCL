@@ -1575,8 +1575,8 @@ function registerIpc() {
   });
 
   // ===== 2.3.0 音乐播放器 =====
-  ipcMain.handle('music:search', (e, keyword, page) => musicCore.search(keyword, page));
-  ipcMain.handle('music:resolve', (e, bvid) => musicCore.resolveAudio(bvid));
+  ipcMain.handle('music:search', (e, keyword, page, source) => musicCore.search(keyword, page, source));
+  ipcMain.handle('music:resolve', (e, id, source) => musicCore.resolveAudio(id, source));
 
   // ===== 2.3.0 主题与背景 =====
   ipcMain.handle('theme:presets', () => themesCore.list());

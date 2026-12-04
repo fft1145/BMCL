@@ -116,8 +116,8 @@ contextBridge.exposeInMainWorld('bmcl', {
   aiChat: (payload) => ipcRenderer.invoke('ai:chat', payload),
   aiCrash: (payload) => ipcRenderer.invoke('ai:crash', payload),
 
-  musicSearch: (keyword, page) => ipcRenderer.invoke('music:search', keyword, page),
-  musicResolve: (bvid) => ipcRenderer.invoke('music:resolve', bvid),
+  musicSearch: (keyword, page, source) => ipcRenderer.invoke('music:search', keyword, page, source),
+  musicResolve: (id, source) => ipcRenderer.invoke('music:resolve', id, source),
 
   themePresets: () => ipcRenderer.invoke('theme:presets'),
   pickWallpaper: () => ipcRenderer.invoke('wallpaper:pick'),

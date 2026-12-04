@@ -4,7 +4,7 @@
   "tag": "v2.7.0",
   "publishedAt": "2026-12-05",
   "pageUrl": "https://bmcl26.netlify.app/#download",
-  "notes": "2.7.0\n- 启动器、源码包与完整包版本号统一升至 2.7.0\n- 同步更新 GitHub Release 与 BMCL 官网下载",
+  "notes": "2.7.0（合并 2.6.13–2.6.15 更新）\n- 音乐播放器：新增播放进度条（可拖动），新增网易云音乐音源\n- 服务器推荐：接入我的世界服务器网推荐 API，实时展示热门服务器\n- 存档收藏：最近游玩与管理版本存档均可收藏，「我的收藏」统一展示\n- 启动器独立账号：注册/登录与游戏账号完全隔离，用于同步付费权限\n- 付费功能：自定义动态背景、增强 AI 助手（公共 API）需开通权限，支持爱发电单据提交与管理员后台审核\n- 后端统一迁移至 Netlify Functions + Netlify Blobs",
   "assets": [
     {
       "name": "fft1145-portable.exe",

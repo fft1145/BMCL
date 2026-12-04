@@ -75,6 +75,7 @@ html.fx-themed.fx-dark body{background:var(--fx-bg)!important}
 .fx-music{display:flex;flex-direction:column;gap:12px}
 .fx-music-search{display:flex;gap:8px}
 .fx-music-search input{flex:1;height:36px;padding:0 12px;border:1px solid var(--line);border-radius:4px;background:var(--card)}
+.fx-select{height:36px;padding:0 8px;border:1px solid var(--line);border-radius:4px;background:var(--card);color:var(--text)}
 .fx-music-list{border:1px solid var(--line);border-radius:6px;background:var(--card);max-height:calc(100vh - 380px);overflow:auto}
 .fx-track{display:flex;align-items:center;gap:10px;padding:8px 12px;border-bottom:1px solid var(--line-soft);cursor:pointer}
 .fx-track:last-child{border-bottom:none}
@@ -108,6 +109,16 @@ html.fx-themed.fx-dark body{background:var(--fx-bg)!important}
 .fx-player-right{display:flex;align-items:center;gap:8px}
 .fx-vol-label{font-size:12px;color:var(--muted)}
 .fx-player-right input[type=range]{width:110px}
+.fx-player-progress{flex-basis:100%;padding:0 4px}
+.fx-player-progress input[type=range]{width:100%;height:6px;cursor:pointer}
+
+/* ---------- 启动器账号 ---------- */
+.fx-account{display:flex;flex-direction:column;gap:14px;max-width:640px}
+.fx-feature-list{margin:8px 0 12px 20px;color:var(--text);font-size:13px;line-height:1.8}
+.fx-account a{color:var(--blue);text-decoration:none}
+.fx-account a:hover{text-decoration:underline}
+.fx-locked{opacity:.85}
+.fx-ai-lock{margin-bottom:14px}
 
 /* ---------- 外观 ---------- */
 .fx-look{display:grid;grid-template-columns:1fr 1fr;gap:14px;align-items:start}

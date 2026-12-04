@@ -1251,6 +1251,7 @@
           <button class="fx-tab" data-fxtab="look">外观</button>
           <button class="fx-tab" data-fxtab="skin">皮肤</button>
           <button class="fx-tab" data-fxtab="java">Java</button>
+          <button class="fx-tab" data-fxtab="account">启动器账号</button>
         </nav>
       </header>
 
@@ -1285,7 +1286,11 @@
         <div class="fx-pane" data-fxpane="music">
           <div class="fx-music">
             <div class="fx-music-search">
-              <input id="fxMusicQuery" placeholder="搜索歌名 / UP 主 / 关键词（音源来自 B 站）">
+              <input id="fxMusicQuery" placeholder="搜索歌名 / 歌手 / 关键词">
+              <select id="fxMusicSource" class="fx-select">
+                <option value="bilibili">B 站</option>
+                <option value="netease">网易云</option>
+              </select>
               <button class="fx-btn fx-btn-primary" id="fxMusicSearch">搜索</button>
             </div>
             <div class="fx-music-tabs">
@@ -1308,6 +1313,9 @@
                 <button class="fx-icon-btn fx-play" id="fxMpPlay" title="播放 / 暂停">▶</button>
                 <button class="fx-icon-btn" id="fxMpNext" title="下一首">⏭</button>
                 <span class="fx-time" id="fxMpTime">0:00 / 0:00</span>
+              </div>
+              <div class="fx-player-progress">
+                <input type="range" id="fxMpProgress" min="0" max="1000" value="0" step="1">
               </div>
               <div class="fx-player-right">
                 <span class="fx-vol-label">音量</span>
@@ -1449,6 +1457,59 @@
             <div class="fx-card">
               <div class="fx-card-title">检测到的 Java</div>
               <div class="fx-java-list" id="fxJavaList"><p class="fx-hint">还没有扫描过。</p></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- 启动器账号 -->
+        <div class="fx-pane" data-fxpane="account">
+          <div class="fx-account">
+            <div class="fx-card" id="fxAccountLoginCard">
+              <div class="fx-card-title">启动器账号登录</div>
+              <p class="fx-hint">启动器账号与 Minecraft 游戏账号完全独立，仅用于同步付费权限、收藏和设置。</p>
+              <div class="fx-row">
+                <input class="fx-input" id="fxAccountUser" placeholder="用户名（2-24 位字母数字）" style="flex:1;max-width:240px">
+                <input class="fx-input" id="fxAccountPass" type="password" placeholder="密码（至少 6 位）" style="flex:1;max-width:240px">
+              </div>
+              <div class="fx-row">
+                <button class="fx-btn fx-btn-primary" id="fxAccountLogin">登录</button>
+                <button class="fx-btn" id="fxAccountRegister">注册</button>
+              </div>
+              <p class="fx-hint" id="fxAccountMsg"></p>
+            </div>
+
+            <div class="fx-card hidden" id="fxAccountProfileCard">
+              <div class="fx-card-title">账号信息</div>
+              <p class="fx-hint">当前登录：<strong id="fxAccountName">—</strong></p>
+              <p class="fx-hint">付费权限：<strong id="fxAccountPremium">未开通</strong></p>
+              <p class="fx-hint" id="fxAccountExpire"></p>
+              <div class="fx-row">
+                <button class="fx-btn" id="fxAccountRefresh">刷新权限</button>
+                <button class="fx-btn" id="fxAccountLogout">退出登录</button>
+              </div>
+            </div>
+
+            <div class="fx-card">
+              <div class="fx-card-title">付费功能</div>
+              <p class="fx-hint">以下功能需要开通付费权限后使用：</p>
+              <ul class="fx-feature-list">
+                <li>自定义启动器动态背景（视频壁纸）</li>
+                <li>增强 AI 助手（免费公共 API）</li>
+              </ul>
+              <p class="fx-hint">开通方式：前往 <a href="https://afdian.com/a/fft1145" target="_blank">爱发电</a> 支付 5 元，然后在此提交订单号和账号名，管理员审核后即可开通。</p>
+              <div class="fx-row">
+                <button class="fx-btn fx-btn-primary" id="fxAccountOpenAfdian">前往爱发电</button>
+              </div>
+            </div>
+
+            <div class="fx-card" id="fxAccountPaymentCard">
+              <div class="fx-card-title">提交支付单据</div>
+              <p class="fx-hint">请先登录启动器账号，再填写爱发电订单信息。</p>
+              <input class="fx-input" id="fxPaymentOrder" placeholder="爱发电订单号 / 支付凭证号" style="margin-bottom:8px">
+              <input class="fx-input" id="fxPaymentContact" placeholder="联系方式（QQ / 邮箱，选填）" style="margin-bottom:8px">
+              <textarea class="fx-input" id="fxPaymentNote" placeholder="备注（选填）" rows="3" style="margin-bottom:8px"></textarea>
+              <button class="fx-btn fx-btn-primary" id="fxPaymentSubmit">提交审核</button>
+              <p class="fx-hint" id="fxPaymentMsg"></p>
             </div>
           </div>
         </div>

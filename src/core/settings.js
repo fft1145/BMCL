@@ -48,7 +48,16 @@ const DEFAULTS = {
   language: 'auto',          // auto | zh-CN | zh-TW | zh-HK | en-US | en-GB | en-AU | ja-JP | de-DE
   versionSettings: {},       // 每个版本独立的内存 / Java / 玩家名 / 隔离方式
   festivalMode: 'auto',      // auto | off | april | spring
-  liquidGlass: false         // 可选：液态玻璃外观
+  liquidGlass: false,        // 可选：液态玻璃外观
+  // ===== 2.7.0 新增 =====
+  launcherAccount: {         // 启动器独立账号（与游戏账号完全隔离）
+    username: '',
+    token: '',
+    premium: false,
+    premiumUntil: null
+  },
+  musicSource: 'bilibili',   // bilibili | netease
+  saveFavorites: []          // 收藏的存档 [{ id, name, versionId, path, addedAt }]
 };
 
 const LANGUAGES = ['auto', 'zh-CN', 'zh-TW', 'zh-HK', 'en-US', 'en-GB', 'en-AU', 'ja-JP', 'de-DE'];
@@ -144,7 +153,28 @@ function normalize(input) {
   out.versionSettings = normalizeVersionSettings(out.versionSettings);
   out.festivalMode = ['auto', 'off', 'april', 'spring'].includes(out.festivalMode) ? out.festivalMode : 'auto';
   out.liquidGlass = Boolean(out.liquidGlass);
+  out.launcherAccount = normalizeLauncherAccount(out.launcherAccount);
+  out.musicSource = out.musicSource === 'netease' ? 'netease' : 'bilibili';
+  out.saveFavorites = Array.isArray(out.saveFavorites)
+    ? out.saveFavorites.filter((s) => s && s.id && s.name).map((s) => ({
+        id: String(s.id),
+        name: String(s.name).slice(0, 100),
+        versionId: String(s.versionId || ''),
+        path: String(s.path || ''),
+        addedAt: s.addedAt || new Date().toISOString()
+      }))
+    : [];
   return out;
+}
+
+function normalizeLauncherAccount(input) {
+  const src = input && typeof input === 'object' ? input : {};
+  return {
+    username: typeof src.username === 'string' ? src.username.trim() : '',
+    token: typeof src.token === 'string' ? src.token : '',
+    premium: Boolean(src.premium),
+    premiumUntil: src.premiumUntil || null
+  };
 }
 
 module.exports = {

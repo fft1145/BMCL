@@ -19,8 +19,11 @@
     skinFile: null,
     crashReport: null,
     javaRuntimes: null,
-    javaDir: ''
+    javaDir: '',
+    launcherAccount: null
   };
+
+  const API_BASE = 'https://bmcl26.traesite.cn/api';
 
   function esc(text) {
     return String(text == null ? '' : text)
@@ -278,6 +281,7 @@
   async function sendAi(text) {
     const content = String(text || '').trim();
     if (!content) return;
+    if (!state.settings.aiApiKey && !requirePremium('增强 AI 助手')) return;
     const keyInput = $('#fxAiKey');
     if (keyInput && keyInput.value.trim() && !state.settings.aiApiKey) {
       await saveSettings({ aiApiKey: keyInput.value.trim() });
@@ -305,6 +309,7 @@
   }
 
   async function analyzeCrashWithAi() {
+    if (!state.settings.aiApiKey && !requirePremium('增强 AI 助手')) return;
     appendMsg('user', '帮我分析这次崩溃');
     const thinking = document.createElement('div');
     thinking.className = 'fx-msg bot';
@@ -362,6 +367,10 @@
     audio.addEventListener('timeupdate', () => {
       const el = $('#fxMpTime');
       if (el) el.textContent = fmt(audio.currentTime) + ' / ' + fmt(audio.duration);
+      const bar = $('#fxMpProgress');
+      if (bar && audio.duration && !bar.dataset.seeking) {
+        bar.value = Math.round((audio.currentTime / audio.duration) * 1000);
+      }
     });
     audio.addEventListener('ended', () => playNext());
     audio.addEventListener('play', () => { const b = $('#fxMpPlay'); if (b) b.textContent = '⏸'; });
@@ -385,11 +394,20 @@
   function loadFavs() {
     try {
       const arr = JSON.parse(localStorage.getItem(FAV_KEY) || '[]');
-      return Array.isArray(arr) ? arr.filter((t) => t && t.bvid) : [];
+      return Array.isArray(arr) ? arr.filter((t) => t && (t.id || t.bvid)).map((t) => ({
+        id: t.id || t.bvid,
+        source: t.source || 'bilibili',
+        title: t.title,
+        author: t.author,
+        cover: t.cover || '',
+        duration: Number(t.duration) || 0
+      })) : [];
     } catch (e) {
       return [];
     }
   }
+
+  function trackKey(t) { return (t.source || 'bilibili') + ':' + (t.id || t.bvid); }
 
   function saveFavs(list) {
     try { localStorage.setItem(FAV_KEY, JSON.stringify(list)); } catch (e) { /* 忽略配额错误 */ }
@@ -402,15 +420,17 @@
   }
 
   function toggleFav(track) {
-    if (!track || !track.bvid) return;
+    if (!track || !(track.id || track.bvid)) return;
     const list = loadFavs();
-    const index = list.findIndex((t) => t.bvid === track.bvid);
+    const key = trackKey(track);
+    const index = list.findIndex((t) => trackKey(t) === key);
     if (index >= 0) {
       list.splice(index, 1);
       toast('已取消收藏', 'ok');
     } else {
       list.push({
-        bvid: track.bvid,
+        id: track.id || track.bvid,
+        source: track.source || 'bilibili',
         title: track.title,
         author: track.author,
         cover: track.cover || '',
@@ -426,7 +446,7 @@
     const listBox = $('#fxMusicList');
     if (!listBox) return;
     const favs = loadFavs();
-    const favSet = new Set(favs.map((t) => t.bvid));
+    const favSet = new Set(favs.map((t) => trackKey(t)));
     const items = state.musicView === 'favs' ? favs : (state.searchResults || []);
     state.tracks = items;
     if (!items.length) {
@@ -441,7 +461,7 @@
       '<div class="fx-track-main"><div class="fx-track-title">' + esc(item.title) + '</div>' +
       '<div class="fx-track-sub">' + esc(item.author) + '</div></div>' +
       '<div class="fx-track-dur">' + fmt(item.duration) + '</div>' +
-      '<button class="fx-track-fav' + (favSet.has(item.bvid) ? ' on' : '') + '" data-fav="' + esc(item.bvid) + '" title="收藏 / 取消收藏">★</button>' +
+      '<button class="fx-track-fav' + (favSet.has(trackKey(item)) ? ' on' : '') + '" data-fav="' + esc(trackKey(item)) + '" title="收藏 / 取消收藏">★</button>' +
       '</div>'
     ).join('');
     if (state.musicView === 'favs') {
@@ -462,19 +482,20 @@
     if (playing) {
       $$('.fx-track', listBox).forEach((node) => {
         const track = items[Number(node.dataset.index)];
-        node.classList.toggle('on', Boolean(track && track.bvid === playing.bvid));
+        node.classList.toggle('on', Boolean(track && trackKey(track) === trackKey(playing)));
       });
     }
   }
 
   async function searchMusic() {
     const input = $('#fxMusicQuery');
+    const source = ($('#fxMusicSource') || {}).value || 'bilibili';
     const keyword = input ? input.value.trim() : '';
     if (!keyword) return;
     const list = $('#fxMusicList');
-    list.innerHTML = '<p class="fx-hint" style="padding:12px">正在搜索 B 站…</p>';
+    list.innerHTML = '<p class="fx-hint" style="padding:12px">正在搜索 ' + (source === 'netease' ? '网易云' : 'B 站') + '…</p>';
     try {
-      const results = await bmcl.musicSearch(keyword, 1);
+      const results = await bmcl.musicSearch(keyword, 1, source);
       state.searchResults = results || [];
       if (!state.searchResults.length) {
         list.innerHTML = '<p class="fx-hint" style="padding:12px">没有找到结果，换个关键词试试。</p>';
@@ -500,7 +521,7 @@
     const time = $('#fxMpTime');
     if (time) time.textContent = '0:00 / ' + fmt(track.duration);
     try {
-      const info = await bmcl.musicResolve(track.bvid);
+      const info = await bmcl.musicResolve(track.id || track.bvid, track.source || 'bilibili');
       track.resolved = info;
       track.backupUrls = (info.backupUrls || []).slice();
       audio.src = info.url;
@@ -518,6 +539,154 @@
   function playPrev() {
     if (!state.tracks.length) return;
     playTrack((state.trackIndex - 1 + state.tracks.length) % state.tracks.length);
+  }
+
+  /* ---------------- 启动器账号 ---------------- */
+  function getToken() {
+    return (state.settings && state.settings.launcherAccount && state.settings.launcherAccount.token) || '';
+  }
+
+  function isPremium() {
+    const acc = state.settings && state.settings.launcherAccount;
+    if (!acc || !acc.premium) return false;
+    if (acc.premiumUntil && new Date(acc.premiumUntil) < new Date()) return false;
+    return true;
+  }
+
+  async function apiRequest(path, options = {}) {
+    const headers = Object.assign({ 'Content-Type': 'application/json' }, options.headers || {});
+    const token = getToken();
+    if (token) headers.Authorization = 'Bearer ' + token;
+    const res = await fetch(API_BASE + path, Object.assign({}, options, { headers }));
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok || !data.success) {
+      throw new Error(data.message || '请求失败（HTTP ' + res.status + '）');
+    }
+    return data;
+  }
+
+  async function accountLogin() {
+    const username = $('#fxAccountUser').value.trim();
+    const password = $('#fxAccountPass').value;
+    const msg = $('#fxAccountMsg');
+    if (!username || !password) { msg.textContent = '请输入用户名和密码'; return; }
+    msg.textContent = '登录中…';
+    try {
+      const data = await apiRequest('/auth/login', { method: 'POST', body: JSON.stringify({ username, password }) });
+      await saveSettings({ launcherAccount: { username: data.user.username, token: data.token, premium: data.user.premium, premiumUntil: data.user.premiumUntil } });
+      msg.textContent = '';
+      renderAccount();
+      toast('登录成功', 'ok');
+    } catch (err) {
+      msg.textContent = err.message;
+    }
+  }
+
+  async function accountRegister() {
+    const username = $('#fxAccountUser').value.trim();
+    const password = $('#fxAccountPass').value;
+    const msg = $('#fxAccountMsg');
+    if (!username || !password) { msg.textContent = '请输入用户名和密码'; return; }
+    msg.textContent = '注册中…';
+    try {
+      const data = await apiRequest('/auth/register', { method: 'POST', body: JSON.stringify({ username, password }) });
+      await saveSettings({ launcherAccount: { username: data.user.username, token: data.token, premium: data.user.premium, premiumUntil: data.user.premiumUntil } });
+      msg.textContent = '';
+      renderAccount();
+      toast('注册成功，已自动登录', 'ok');
+    } catch (err) {
+      msg.textContent = err.message;
+    }
+  }
+
+  async function accountRefresh() {
+    if (!getToken()) { toast('请先登录', 'error'); return; }
+    try {
+      const data = await apiRequest('/auth/profile');
+      await saveSettings({ launcherAccount: Object.assign({}, state.settings.launcherAccount, { premium: data.user.premium, premiumUntil: data.user.premiumUntil }) });
+      renderAccount();
+      applyPremiumGates();
+      toast('权限已刷新', 'ok');
+    } catch (err) {
+      toast('刷新失败：' + err.message, 'error');
+    }
+  }
+
+  async function accountLogout() {
+    await saveSettings({ launcherAccount: { username: '', token: '', premium: false, premiumUntil: null } });
+    renderAccount();
+    applyPremiumGates();
+    toast('已退出登录', 'ok');
+  }
+
+  async function paymentSubmit() {
+    const orderId = $('#fxPaymentOrder').value.trim();
+    const contact = $('#fxPaymentContact').value.trim();
+    const note = $('#fxPaymentNote').value.trim();
+    const msg = $('#fxPaymentMsg');
+    if (!getToken()) { msg.textContent = '请先登录启动器账号'; return; }
+    if (!orderId) { msg.textContent = '请填写订单号'; return; }
+    msg.textContent = '提交中…';
+    try {
+      await apiRequest('/payment/submit', { method: 'POST', body: JSON.stringify({ orderId, contact, note, amount: 5 }) });
+      msg.textContent = '提交成功，请等待管理员审核';
+      $('#fxPaymentOrder').value = '';
+      $('#fxPaymentNote').value = '';
+    } catch (err) {
+      msg.textContent = err.message;
+    }
+  }
+
+  function renderAccount() {
+    const acc = state.settings && state.settings.launcherAccount;
+    const loggedIn = Boolean(acc && acc.token && acc.username);
+    $('#fxAccountLoginCard').classList.toggle('hidden', loggedIn);
+    $('#fxAccountProfileCard').classList.toggle('hidden', !loggedIn);
+    if (loggedIn) {
+      $('#fxAccountName').textContent = acc.username;
+      $('#fxAccountPremium').textContent = isPremium() ? '已开通' : '未开通';
+      $('#fxAccountPremium').style.color = isPremium() ? '#22c55e' : '#ef4444';
+      $('#fxAccountExpire').textContent = acc.premiumUntil ? '有效期至：' + new Date(acc.premiumUntil).toLocaleDateString('zh-CN') : '';
+    }
+  }
+
+  function requirePremium(featureName) {
+    if (isPremium()) return true;
+    toast('「' + featureName + '」需要开通付费权限，请前往「增强 → 启动器账号」了解详情', 'error');
+    window.bmclOpenFxTab('account');
+    return false;
+  }
+
+  function applyPremiumGates() {
+    const premium = isPremium();
+    const wallCard = $('#fxWallPick').closest('.fx-card');
+    if (wallCard) {
+      wallCard.classList.toggle('fx-locked', !premium);
+      let lock = wallCard.querySelector('.fx-lock-tip');
+      if (!premium && !lock) {
+        lock = document.createElement('p');
+        lock.className = 'fx-hint fx-lock-tip';
+        lock.style.color = '#ef4444';
+        lock.textContent = '🔒 付费功能：开通后可使用自定义动态背景';
+        wallCard.insertBefore(lock, wallCard.querySelector('.fx-row'));
+      } else if (premium && lock) {
+        lock.remove();
+      }
+    }
+    const aiPane = $('.fx-pane[data-fxpane="ai"]');
+    if (aiPane) {
+      aiPane.classList.toggle('fx-locked', !premium);
+      let lock = aiPane.querySelector('.fx-ai-lock');
+      if (!premium && !lock) {
+        lock = document.createElement('div');
+        lock.className = 'fx-card fx-ai-lock';
+        lock.style.borderColor = '#ef4444';
+        lock.innerHTML = '<div class="fx-card-title">🔒 增强 AI 助手为付费功能</div><p class="fx-hint">当前使用公共免费 API 的增强 AI 助手需要开通付费权限。你仍可在「实用 → AI 助手」中使用自己的 API Key。</p><button class="fx-btn fx-btn-primary" onclick="window.bmclOpenFxTab(\'account\')">前往开通</button>';
+        aiPane.insertBefore(lock, aiPane.firstChild);
+      } else if (premium && lock) {
+        lock.remove();
+      }
+    }
   }
 
   /* ---------------- 外观面板 ---------------- */
@@ -990,6 +1159,26 @@
       ensureAudio().volume = value;
       saveSettings({ musicVolume: value });
     });
+    const progressBar = $('#fxMpProgress');
+    if (progressBar) {
+      const seek = () => {
+        const audio = ensureAudio();
+        if (audio.duration) {
+          audio.currentTime = (Number(progressBar.value) / 1000) * audio.duration;
+        }
+        delete progressBar.dataset.seeking;
+      };
+      progressBar.addEventListener('mousedown', () => { progressBar.dataset.seeking = '1'; });
+      progressBar.addEventListener('touchstart', () => { progressBar.dataset.seeking = '1'; });
+      progressBar.addEventListener('input', () => {
+        const audio = ensureAudio();
+        const el = $('#fxMpTime');
+        if (el && audio.duration) {
+          el.textContent = fmt((Number(progressBar.value) / 1000) * audio.duration) + ' / ' + fmt(audio.duration);
+        }
+      });
+      progressBar.addEventListener('change', seek);
+    }
 
     $('#fxThemeSave').addEventListener('click', saveCustomColors);
     $('#fxThemeReset').addEventListener('click', async () => {
@@ -999,6 +1188,7 @@
       toast('已恢复默认主题', 'ok');
     });
     $('#fxWallPick').addEventListener('click', async () => {
+      if (!requirePremium('自定义动态背景')) return;
       const res = await bmcl.pickWallpaper();
       if (!res || res.canceled) return;
       state.settings = await bmcl.getSettings();
@@ -1106,7 +1296,19 @@
       btn.addEventListener('click', () => {
         refreshAvatar();
         renderLook();
+        renderAccount();
+        applyPremiumGates();
       });
+    });
+
+    $('#fxAccountLogin').addEventListener('click', accountLogin);
+    $('#fxAccountRegister').addEventListener('click', accountRegister);
+    $('#fxAccountRefresh').addEventListener('click', accountRefresh);
+    $('#fxAccountLogout').addEventListener('click', accountLogout);
+    $('#fxPaymentSubmit').addEventListener('click', paymentSubmit);
+    $('#fxAccountOpenAfdian').addEventListener('click', () => {
+      if (bmcl.openExternal) bmcl.openExternal('https://afdian.com/a/fft1145');
+      else window.open('https://afdian.com/a/fft1145', '_blank');
     });
 
     if (bmcl.onGameCrash) {
@@ -1126,6 +1328,8 @@
     applyAppearance();
     renderJava();
     refreshAiStatus();
+    renderAccount();
+    applyPremiumGates();
     setTimeout(refreshAvatar, 800);
     setTimeout(refreshAvatar, 4000);
     // 切换页面或登录状态变化后，重新用本地皮肤裁头像，覆盖默认网络头像

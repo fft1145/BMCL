@@ -410,6 +410,39 @@
   }
 
   /* ---------- 实用页：上次游玩 / 收藏 / 服务器推荐 ---------- */
+  var SAVE_FAV_KEY = 'bmcl.saveFavorites';
+
+  function loadSaveFavs() {
+    try {
+      var arr = JSON.parse(localStorage.getItem(SAVE_FAV_KEY) || '[]');
+      return Array.isArray(arr) ? arr : [];
+    } catch (e) { return []; }
+  }
+
+  function saveSaveFavs(list) {
+    try { localStorage.setItem(SAVE_FAV_KEY, JSON.stringify(list)); } catch (e) {}
+  }
+
+  function isSaveFav(name) {
+    return loadSaveFavs().some(function (s) { return s.name === name; });
+  }
+
+  function toggleSaveFav(name, versionId) {
+    var list = loadSaveFavs();
+    var idx = list.findIndex(function (s) { return s.name === name; });
+    if (idx >= 0) {
+      list.splice(idx, 1);
+      toast('已取消收藏存档', 'ok');
+    } else {
+      list.push({ id: 'save_' + Date.now(), name: name, versionId: versionId || '', addedAt: new Date().toISOString() });
+      toast('已收藏存档', 'ok');
+    }
+    saveSaveFavs(list);
+    renderLastPlayed();
+    renderSaves();
+    renderFavorites();
+  }
+
   function renderLastPlayed() {
     var el = $('#utLastList');
     if (!el) return;
@@ -426,9 +459,10 @@
     var verId = ui.settings.versionId || (ui.versions[0] && ui.versions[0].id) || '未选择版本';
     var offset = (ui.page - 1) * ui.pageSize;
     el.innerHTML = slice.map(function (s, i) {
+      var fav = isSaveFav(s.name);
       return '<div class="ut-row">' +
         '<div class="r-main">' +
-          '<button class="ut-star" data-favsave="' + esc(s.name) + '" title="收藏">☆</button>' +
+          '<button class="ut-star' + (fav ? ' on' : '') + '" data-favsave="' + esc(s.name) + '" title="收藏">' + (fav ? '★' : '☆') + '</button>' +
           '<span class="r-name">' + esc(s.name) + '</span>' +
           '<span class="r-dim">' + esc(verId) + '</span>' +
         '</div>' +
@@ -453,46 +487,78 @@
   document.addEventListener('click', function (e) {
     var star = e.target.closest('[data-favsave]');
     if (star) {
-      star.classList.toggle('on');
-      star.textContent = star.classList.contains('on') ? '★' : '☆';
+      var name = star.getAttribute('data-favsave');
+      var verId = ui.settings.versionId || (ui.versions[0] && ui.versions[0].id) || '';
+      toggleSaveFav(name, verId);
     }
   });
 
   function renderFavorites() {
     var el = $('#utFavList');
     if (!el) return;
-    var favs = [];
+    var modFavs = [];
     try {
       var raw = localStorage.getItem('bmcl.favorites');
-      favs = raw ? JSON.parse(raw) : [];
-    } catch (e) { favs = []; }
-    ui.favCount = Array.isArray(favs) ? favs.length : 0;
+      modFavs = raw ? JSON.parse(raw) : [];
+    } catch (e) { modFavs = []; }
+    var saveFavs = loadSaveFavs();
+    var total = (Array.isArray(modFavs) ? modFavs.length : 0) + saveFavs.length;
+    ui.favCount = total;
     updateCountForActiveTab();
-    if (!Array.isArray(favs) || !favs.length) {
-      el.innerHTML = '<div class="ut-empty-row">收藏夹是空的。在「下载」里点 ☆ 即可收藏</div>';
+    if (!total) {
+      el.innerHTML = '<div class="ut-empty-row">收藏夹是空的。在「下载」或「存档」里点 ☆ 即可收藏</div>';
       return;
     }
-    el.innerHTML = favs.map(function (m) {
-      return '<div class="ut-row">' +
-        '<div class="r-main"><span class="r-name">' + esc(m.title) + '</span></div>' +
-        '<span class="r-dim">' + esc(m.projectType || 'mod') + '</span>' +
-        '<span class="r-end">' + esc(m.source || '') + '</span>' +
-        '</div>';
-    }).join('');
+    var html = '';
+    if (saveFavs.length) {
+      html += '<div class="ut-fav-section">收藏的存档</div>';
+      html += saveFavs.map(function (s) {
+        return '<div class="ut-row">' +
+          '<div class="r-main">' +
+            '<button class="ut-star on" data-favsave="' + esc(s.name) + '" title="取消收藏">★</button>' +
+            '<span class="r-name">' + esc(s.name) + '</span>' +
+          '</div>' +
+          '<span class="r-dim">存档</span>' +
+          '<span class="r-end">' + esc(s.versionId || '') + '</span>' +
+          '</div>';
+      }).join('');
+    }
+    if (Array.isArray(modFavs) && modFavs.length) {
+      html += '<div class="ut-fav-section">收藏的 Mod</div>';
+      html += modFavs.map(function (m) {
+        return '<div class="ut-row">' +
+          '<div class="r-main"><span class="r-name">' + esc(m.title) + '</span></div>' +
+          '<span class="r-dim">' + esc(m.projectType || 'mod') + '</span>' +
+          '<span class="r-end">' + esc(m.source || '') + '</span>' +
+          '</div>';
+      }).join('');
+    }
+    el.innerHTML = html;
   }
 
-  var SERVERS = [
-    { n: '花雨庭 · 空岛战争', ip: 'play.huayuting.net', on: '12,486' },
-    { n: '梦回盘灵 · 生存服', ip: 'mc.mhpl.net', on: '6,231' },
-    { n: '星火之境 · 空岛', ip: 'play.xhzj.cn', on: '4,027' },
-    { n: '酷云服务器 · 起床战争', ip: 'play.kcloud.cn', on: '3,845' },
-    { n: '幻境 · RPG 冒险', ip: 'mc.huanjing.net', on: '2,190' }
-  ];
+  var SERVERS = [];
 
-  function renderServers() {
+  async function renderServers() {
     var el = $('#utSrvList');
     if (!el) return;
     updateCountForActiveTab();
+    if (!SERVERS.length) {
+      el.innerHTML = '<div class="ut-empty-row">正在从我的世界服务器网获取推荐…</div>';
+      try {
+        var res = await fetch('https://bmcl26.traesite.cn/api/servers/recommend');
+        var data = await res.json();
+        SERVERS = (data.servers || []).map(function (s) {
+          return { n: s.name, ip: s.ip, on: s.players || '未知' };
+        });
+      } catch (e) {
+        el.innerHTML = '<div class="ut-empty-row">获取服务器推荐失败：' + esc(e.message) + '</div>';
+        return;
+      }
+    }
+    if (!SERVERS.length) {
+      el.innerHTML = '<div class="ut-empty-row">暂无推荐服务器</div>';
+      return;
+    }
     el.innerHTML = SERVERS.map(function (s) {
       return '<div class="ut-row">' +
         '<div class="r-main"><span class="r-name">' + esc(s.n) + '</span></div>' +
@@ -609,8 +675,12 @@
       return;
     }
     el.innerHTML = ui.saves.map(function (s) {
+      var fav = isSaveFav(s.name);
       return '<div class="ut-row" data-save="' + esc(s.name) + '">' +
-        '<div class="r-main"><span class="r-name">' + esc(s.name) + '</span></div>' +
+        '<div class="r-main">' +
+          '<button class="ut-star' + (fav ? ' on' : '') + '" data-favsave="' + esc(s.name) + '" title="收藏">' + (fav ? '★' : '☆') + '</button>' +
+          '<span class="r-name">' + esc(s.name) + '</span>' +
+        '</div>' +
         '<span class="r-dim">' + fmtTime(s.lastPlayed) + '</span>' +
         '<span class="r-end">—</span>' +
         '</div>';
