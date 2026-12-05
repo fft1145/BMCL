@@ -1353,7 +1353,12 @@
     try {
       state.settings = await bmcl.getSettings();
     } catch (e) {
-      state.settings = { themePreset: 'default', customTheme: {}, wallpaper: {}, customCss: '', javaDirs: [], javaList: [] };
+      console.error('读取设置失败:', e);
+      state.settings = { themePreset: 'default', customTheme: {}, wallpaper: {}, customCss: '', javaDirs: [], javaList: [], launcherAccount: { username: '', token: '', premium: false, premiumUntil: null } };
+    }
+    // 确保 launcherAccount 始终存在
+    if (!state.settings.launcherAccount) {
+      state.settings.launcherAccount = { username: '', token: '', premium: false, premiumUntil: null };
     }
     try { state.presets = await bmcl.themePresets(); } catch (e) { state.presets = []; }
     initTabs();
@@ -1364,6 +1369,8 @@
     renderAccount();
     applyPremiumGates();
     loadNotices();
+    // 启动时验证登录状态（检测封禁或 token 失效）
+    validateSession();
     setTimeout(refreshAvatar, 800);
     setTimeout(refreshAvatar, 4000);
     // 切换页面或登录状态变化后，重新用本地皮肤裁头像，覆盖默认网络头像
@@ -1371,6 +1378,27 @@
     document.querySelectorAll('.nav-btn').forEach((btn) => {
       btn.addEventListener('click', () => setTimeout(refreshAvatar, 400));
     });
+  }
+
+  // 启动时验证会话：如果 token 失效或账号被封禁，自动清除登录状态
+  async function validateSession() {
+    const acc = state.settings.launcherAccount;
+    if (!acc || !acc.token || !acc.username) return;
+    try {
+      const data = await apiRequest('/auth/profile');
+      // 更新付费状态
+      await saveSettings({ launcherAccount: Object.assign({}, acc, { premium: data.user.premium, premiumUntil: data.user.premiumUntil }) });
+      renderAccount();
+      applyPremiumGates();
+    } catch (err) {
+      if (err.message.includes('封禁') || err.message.includes('失效') || err.message.includes('不存在')) {
+        // 账号被封禁或 token 失效，清除登录状态
+        await saveSettings({ launcherAccount: { username: '', token: '', premium: false, premiumUntil: null } });
+        renderAccount();
+        applyPremiumGates();
+        toast('登录状态已失效：' + err.message, 'error');
+      }
+    }
   }
 
   if (document.readyState === 'loading') {

@@ -1066,7 +1066,12 @@ function registerIpc() {
   ipcMain.handle('preflight', () => preflight());
   ipcMain.handle('settings:get', () => getSettings());
   ipcMain.handle('settings:save', (e, value) => {
-    const saved = settingsCore.save(settingsFile(), Object.assign(getSettings(), value || {}));
+    const current = getSettings();
+    // 如果 patch 中没有 launcherAccount，保留当前的，防止意外覆盖
+    if (!value || !Object.prototype.hasOwnProperty.call(value, 'launcherAccount')) {
+      value = Object.assign({}, value, { launcherAccount: current.launcherAccount });
+    }
+    const saved = settingsCore.save(settingsFile(), Object.assign(current, value || {}));
     return saved;
   });
   ipcMain.handle('settings:getVersion', (e, versionId) =>
