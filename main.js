@@ -1694,6 +1694,21 @@ function registerIpc() {
     }
     return null;
   });
+
+  // 系统信息（用于启动器账号登录时上报）
+  ipcMain.handle('os:info', () => {
+    const os = require('os');
+    return { platform: os.platform(), version: os.release(), arch: os.arch() };
+  });
+  ipcMain.handle('client:ip', async () => {
+    try {
+      const res = await fetch('https://api.ipify.org?format=json', { signal: AbortSignal.timeout(5000) });
+      const data = await res.json();
+      return data.ip || '';
+    } catch {
+      return '';
+    }
+  });
 }
 
 app.whenReady().then(() => {

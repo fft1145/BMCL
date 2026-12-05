@@ -140,5 +140,9 @@ contextBridge.exposeInMainWorld('bmcl', {
   onInstallProgress: (handler) => on('install:progress', handler),
   onUpdateProgress: (handler) => on('update:progress', handler),
   onDownloadProgress: (handler) => on('download:progress', handler),
-  onOnlineStatus: (handler) => on('online:status', handler)
+  onOnlineStatus: (handler) => on('online:status', handler),
+
+  // 系统信息（用于启动器账号登录时上报）
+  getOsInfo: () => ipcRenderer.invoke('os:info'),
+  getClientIp: () => ipcRenderer.invoke('client:ip')
 });

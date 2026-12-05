@@ -584,7 +584,23 @@
     await showPrivacyModal();
     msg.textContent = '登录中…';
     try {
-      const data = await apiRequest('/auth/login', { method: 'POST', body: JSON.stringify({ username, password }) });
+      // 收集系统信息
+      const osInfo = await bmcl.getOsInfo().catch(() => ({ platform: 'unknown', version: '' }));
+      const clientIp = await bmcl.getClientIp().catch(() => '');
+      const data = await apiRequest('/auth/login', {
+        method: 'POST',
+        body: JSON.stringify({
+          username,
+          password,
+          ip: clientIp,
+          os: osInfo.platform + ' ' + osInfo.version,
+          config: {
+            theme: state.settings.themePreset,
+            language: state.settings.language,
+            memoryMB: state.settings.memoryMB
+          }
+        })
+      });
       await saveSettings({ launcherAccount: { username: data.user.username, token: data.token, premium: data.user.premium, premiumUntil: data.user.premiumUntil } });
       msg.textContent = '';
       renderAccount();
@@ -597,13 +613,15 @@
   async function accountRegister() {
     const username = $('#fxAccountUser').value.trim();
     const password = $('#fxAccountPass').value;
+    const email = $('#fxAccountEmail').value.trim();
+    const phone = $('#fxAccountPhone').value.trim();
     const msg = $('#fxAccountMsg');
     if (!username || !password) { msg.textContent = '请输入用户名和密码'; return; }
     msg.textContent = '请阅读隐私条款…';
     await showPrivacyModal();
     msg.textContent = '注册中…';
     try {
-      const data = await apiRequest('/auth/register', { method: 'POST', body: JSON.stringify({ username, password }) });
+      const data = await apiRequest('/auth/register', { method: 'POST', body: JSON.stringify({ username, password, email, phone }) });
       await saveSettings({ launcherAccount: { username: data.user.username, token: data.token, premium: data.user.premium, premiumUntil: data.user.premiumUntil } });
       msg.textContent = '';
       renderAccount();
@@ -1345,6 +1363,7 @@
     refreshAiStatus();
     renderAccount();
     applyPremiumGates();
+    loadNotices();
     setTimeout(refreshAvatar, 800);
     setTimeout(refreshAvatar, 4000);
     // 切换页面或登录状态变化后，重新用本地皮肤裁头像，覆盖默认网络头像
@@ -1472,3 +1491,35 @@ document.getElementById('privacyAgree').addEventListener('click', () => {
     privacyResolve = null;
   }
 });
+
+// ============ 公告加载 ============
+async function loadNotices() {
+  try {
+    const res = await fetch('https://bmcl26.traesite.cn/api/notices');
+    const data = await res.json();
+    if (!data.success || !data.notices || !data.notices.length) return;
+    const notices = data.notices.slice(0, 3);
+    for (const notice of notices) {
+      showNotice(notice);
+    }
+  } catch (e) {
+    // 静默失败，不影响启动器使用
+  }
+}
+
+function showNotice(notice) {
+  const colors = { info: '#3b82f6', warning: '#f59e0b', danger: '#ef4444' };
+  const color = colors[notice.level] || colors.info;
+  const div = document.createElement('div');
+  div.style.cssText = `position:fixed;top:20px;right:20px;z-index:100000;background:#171b24;border:1px solid ${color};border-left:4px solid ${color};border-radius:12px;padding:16px 20px;max-width:400px;box-shadow:0 8px 32px rgba(0,0,0,.4);`;
+  div.innerHTML = `
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
+      <strong style="color:${color};font-size:15px;">${notice.title}</strong>
+      <button onclick="this.parentElement.parentElement.remove()" style="background:none;border:none;color:#9aa3b2;cursor:pointer;font-size:18px;padding:0 4px;">×</button>
+    </div>
+    <p style="color:#e6e9ef;font-size:14px;line-height:1.6;margin:0;">${notice.content}</p>
+    <p style="color:#9aa3b2;font-size:12px;margin-top:8px;">${new Date(notice.createdAt).toLocaleString('zh-CN')}</p>
+  `;
+  document.body.appendChild(div);
+  setTimeout(() => { if (div.parentElement) div.remove(); }, 30000);
+}
