@@ -1,7 +1,7 @@
 'use strict';
 
 /**
- * DeepSeek AI 助手。
+ * AI 助手：支持 MiniMax（豆包，免费）与 DeepSeek（付费）。
  * 启动器不内置 Key：没有填写自己的 Key 时，会先从官网接口拉取一份公共 Key
  * （放在网站数据库里，可随时更换，不用发新版本），并在内存里缓存 10 分钟。
  * 玩家自己的 Key 只保存在本地 settings.json。
@@ -9,6 +9,8 @@
 
 const DEFAULT_BASE = 'https://api.deepseek.com';
 const DEFAULT_MODEL = 'deepseek-chat';
+const MINIMAX_BASE = 'https://api.minimaxi.com/v1';
+const MINIMAX_MODEL = 'MiniMax-M2.7';
 // 公共 Key 的拉取地址（网站上的接口文件）
 const BUILTIN_URL = 'https://fft1145.github.io/bmcl-site/api/ai-key.json';
 const BUILTIN_TTL = 10 * 60 * 1000;
@@ -68,12 +70,23 @@ async function fetchBuiltin(options = {}) {
 
 /** 有自定义 Key 用自定义的，没有就从网站拉公共 Key */
 async function resolveConfig(options = {}) {
+  const provider = options.provider || 'minimax';
   const customKey = String(options.apiKey || '').trim();
   if (customKey) {
-    return { apiKey: customKey, baseUrl: normalizeBase(options.baseUrl), model: options.model || DEFAULT_MODEL, builtin: false };
+    return { apiKey: customKey, baseUrl: normalizeBase(options.baseUrl), model: options.model || DEFAULT_MODEL, builtin: false, provider };
+  }
+  if (provider === 'minimax') {
+    // MiniMax（豆包）免费公共 Key
+    return {
+      apiKey: 'sk-cp-JnTM6X8hzI87g9geJPBQlrOqtdeN94e7DnpUAEBMIlqbStLWucrzLfZ8EIP8gQCo4ADG3EbN3jasR7MCAwB5DCWkH6Vj3XpMl0jR5XglKQGAFa6Z9wX1Sb4',
+      baseUrl: MINIMAX_BASE,
+      model: MINIMAX_MODEL,
+      builtin: true,
+      provider: 'minimax'
+    };
   }
   const remote = await fetchBuiltin(options);
-  return { apiKey: remote.apiKey, baseUrl: remote.baseUrl, model: remote.model, builtin: true };
+  return { apiKey: remote.apiKey, baseUrl: remote.baseUrl, model: remote.model, builtin: true, provider: 'deepseek' };
 }
 
 async function chat(options = {}) {
@@ -113,7 +126,7 @@ async function chat(options = {}) {
           ? '公共 Key 已失效，请到「实用 → AI 助手」填写自己的 API Key'
           : 'API Key 无效或已过期');
       }
-      if (res.status === 402) throw new Error('DeepSeek 账户余额不足');
+      if (res.status === 402) throw new Error(cfg.provider === 'minimax' ? 'MiniMax 账户余额不足' : 'DeepSeek 账户余额不足');
       if (res.status === 429) throw new Error('请求太频繁，稍后再试');
       throw new Error(msg);
     }
@@ -128,6 +141,7 @@ async function chat(options = {}) {
       reply: String(reply).trim(),
       model: data.model || model,
       builtin: cfg.builtin,
+      provider: cfg.provider,
       usage: data.usage || null
     };
   } catch (err) {

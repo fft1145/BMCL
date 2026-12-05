@@ -264,24 +264,33 @@
   }
 
   function refreshAiStatus() {
+    const provider = ($('#fxAiProvider') && $('#fxAiProvider').value) || 'minimax';
     const model = $('#fxAiModel');
     if (model) {
-      model.textContent = state.settings.aiApiKey
-        ? (state.settings.aiModel || 'deepseek-chat')
-        : '公共 Key · 自动获取';
+      if (state.settings.aiApiKey) {
+        model.textContent = state.settings.aiModel || 'deepseek-chat';
+      } else {
+        model.textContent = provider === 'minimax' ? '豆包 · 免费' : 'DeepSeek · 付费';
+      }
     }
     const keyHint = $('#fxAiHint');
     if (keyHint) {
-      keyHint.textContent = state.settings.aiApiKey
-        ? '正在使用你自己的 API Key（' + state.settings.aiApiKey.slice(0, 6) + '…），只存在本机。清空输入框再点「保存 Key」可切回公共 Key。'
-        : '无需填写 Key：提问时会自动从官网拉取公共 Key（可随时更换，不用更新启动器）。也可以填入自己的 Key 覆盖它（选填，只保存在本机）。';
+      if (state.settings.aiApiKey) {
+        keyHint.textContent = '正在使用你自己的 API Key（' + state.settings.aiApiKey.slice(0, 6) + '…），只存在本机。清空输入框再点「保存 Key」可切回公共 Key。';
+      } else {
+        keyHint.textContent = provider === 'minimax'
+          ? '豆包（MiniMax）免费使用，无需付费权限。也可以填入自己的 Key 覆盖公共 Key（选填，只保存在本机）。'
+          : 'DeepSeek 需开通付费权限。也可以填入自己的 Key 覆盖公共 Key（选填，只保存在本机）。';
+      }
     }
   }
 
   async function sendAi(text) {
     const content = String(text || '').trim();
     if (!content) return;
-    if (!state.settings.aiApiKey && !requirePremium('增强 AI 助手')) return;
+    const provider = ($('#fxAiProvider') && $('#fxAiProvider').value) || 'minimax';
+    // 豆包（MiniMax）免费；DeepSeek 无自定义 Key 时需要付费权限
+    if (provider === 'deepseek' && !state.settings.aiApiKey && !requirePremium('增强 AI 助手')) return;
     const keyInput = $('#fxAiKey');
     if (keyInput && keyInput.value.trim() && !state.settings.aiApiKey) {
       await saveSettings({ aiApiKey: keyInput.value.trim() });
@@ -296,7 +305,7 @@
     $('#fxAiLog').appendChild(thinking);
     $('#fxAiLog').scrollTop = $('#fxAiLog').scrollHeight;
     try {
-      const res = await bmcl.aiChat({ messages: state.aiHistory.slice(-10) });
+      const res = await bmcl.aiChat({ messages: state.aiHistory.slice(-10), provider });
       thinking.remove();
       appendMsg('bot', res.reply);
       state.aiHistory.push({ role: 'assistant', content: res.reply });
@@ -309,14 +318,15 @@
   }
 
   async function analyzeCrashWithAi() {
-    if (!state.settings.aiApiKey && !requirePremium('增强 AI 助手')) return;
+    const provider = ($('#fxAiProvider') && $('#fxAiProvider').value) || 'minimax';
+    if (provider === 'deepseek' && !state.settings.aiApiKey && !requirePremium('增强 AI 助手')) return;
     appendMsg('user', '帮我分析这次崩溃');
     const thinking = document.createElement('div');
     thinking.className = 'fx-msg bot';
     thinking.innerHTML = '<div class="fx-msg-role">BMCL 助手</div><div class="fx-msg-text">正在读取日志并分析…</div>';
     $('#fxAiLog').appendChild(thinking);
     try {
-      const res = await bmcl.aiCrash({ report: state.crashReport || undefined });
+      const res = await bmcl.aiCrash({ report: state.crashReport || undefined, provider });
       thinking.remove();
       appendMsg('bot', res.reply);
       state.aiHistory.push({ role: 'user', content: res.question });
@@ -1131,6 +1141,7 @@
       appendMsg('bot', '已清空对话。');
     });
     $('#fxAiCrash').addEventListener('click', analyzeCrashWithAi);
+    $('#fxAiProvider').addEventListener('change', refreshAiStatus);
     $('#fxAiKeySave').addEventListener('click', async () => {
       const value = $('#fxAiKey').value.trim();
       await saveSettings({ aiApiKey: value });

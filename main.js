@@ -1554,7 +1554,8 @@ function registerIpc() {
       apiKey: p.apiKey || s.aiApiKey,
       model: p.model || s.aiModel,
       baseUrl: p.baseUrl || s.aiBaseUrl,
-      messages: p.messages
+      messages: p.messages,
+      provider: p.provider || 'minimax'
     });
   });
   ipcMain.handle('ai:crash', async (e, payload) => {
@@ -1569,7 +1570,8 @@ function registerIpc() {
       apiKey: s.aiApiKey,
       model: s.aiModel,
       baseUrl: s.aiBaseUrl,
-      messages: [{ role: 'user', content: question }]
+      messages: [{ role: 'user', content: question }],
+      provider: p.provider || 'minimax'
     });
     return Object.assign({ question }, result, { report });
   });

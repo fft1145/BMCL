@@ -1274,11 +1274,15 @@
               </div>
             </div>
             <div class="fx-row">
+              <select class="fx-select" id="fxAiProvider" style="min-width:120px">
+                <option value="minimax">豆包（免费）</option>
+                <option value="deepseek">DeepSeek（付费）</option>
+              </select>
               <input class="fx-input" id="fxAiKey" type="password" placeholder="选填：自己的 API Key（留空自动使用公共 Key）" style="flex:1;max-width:340px">
               <button class="fx-btn" id="fxAiKeySave">保存 Key</button>
               <span class="fx-hint" id="fxAiModel">公共 Key · 自动获取</span>
             </div>
-            <p class="fx-hint" id="fxAiHint">无需填写 Key：提问时会自动从官网拉取公共 Key（可随时更换，不用更新启动器）。也可以填入自己的 Key 覆盖它（选填，只保存在本机）。</p>
+            <p class="fx-hint" id="fxAiHint">豆包（MiniMax）免费使用，无需付费权限；DeepSeek 需开通付费权限。也可以填入自己的 Key 覆盖公共 Key（选填，只保存在本机）。</p>
           </div>
         </div>
 
