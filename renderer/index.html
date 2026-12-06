@@ -1476,14 +1476,42 @@
                 <input class="fx-input" id="fxAccountPass" type="password" placeholder="密码（至少 6 位）" style="flex:1;max-width:240px">
               </div>
               <div class="fx-row">
-                <input class="fx-input" id="fxAccountEmail" type="email" placeholder="邮箱（选填，用于找回密码）" style="flex:1;max-width:240px">
-                <input class="fx-input" id="fxAccountPhone" type="tel" placeholder="手机号（选填）" style="flex:1;max-width:240px">
+                <input class="fx-input" id="fxAccountEmail" type="email" placeholder="邮箱（注册时二选一）" style="flex:1;max-width:240px">
+                <input class="fx-input hidden" id="fxAccountPhone" type="tel" placeholder="手机号（注册时二选一）" style="flex:1;max-width:240px">
+              </div>
+              <div class="fx-row" id="fxAccountChannelRow">
+                <label class="fx-hint" style="display:flex;align-items:center;gap:6px;cursor:pointer;">
+                  <input type="radio" name="fxAccountChannel" value="email" checked> 使用邮箱
+                </label>
+                <label class="fx-hint" style="display:flex;align-items:center;gap:6px;cursor:pointer;">
+                  <input type="radio" name="fxAccountChannel" value="phone"> 使用手机号
+                </label>
               </div>
               <div class="fx-row">
                 <button class="fx-btn fx-btn-primary" id="fxAccountLogin">登录</button>
                 <button class="fx-btn" id="fxAccountRegister">注册</button>
+                <button class="fx-btn" id="fxAccountForgot">忘记密码</button>
               </div>
               <p class="fx-hint" id="fxAccountMsg"></p>
+            </div>
+
+            <div class="fx-card hidden" id="fxAccountResetCard">
+              <div class="fx-card-title">找回密码</div>
+              <p class="fx-hint">验证码会发送到注册时填写的邮箱或手机号，10 分钟内有效。</p>
+              <div class="fx-row">
+                <input class="fx-input" id="fxResetUser" placeholder="启动器账号" style="flex:1;max-width:240px">
+                <button class="fx-btn" id="fxResetSend">发送验证码</button>
+              </div>
+              <p class="fx-hint" id="fxResetSendMsg"></p>
+              <div class="fx-row">
+                <input class="fx-input" id="fxResetCode" placeholder="6 位验证码" maxlength="6" inputmode="numeric" style="flex:1;max-width:160px">
+                <input class="fx-input" id="fxResetPass" type="password" placeholder="新密码（至少 6 位）" style="flex:1;max-width:240px">
+              </div>
+              <div class="fx-row">
+                <button class="fx-btn fx-btn-primary" id="fxResetSubmit">重置密码</button>
+                <button class="fx-btn" id="fxResetBack">返回登录</button>
+              </div>
+              <p class="fx-hint" id="fxResetMsg"></p>
             </div>
 
             <div class="fx-card hidden" id="fxAccountProfileCard">

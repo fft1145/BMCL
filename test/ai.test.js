@@ -50,7 +50,7 @@ test('没有自定义 Key 时从网站拉取，并按返回的接口与模型调
       })
     };
   };
-  const res = await ai.chat({ messages: [{ role: 'user', content: '崩了' }], fetchImpl });
+  const res = await ai.chat({ provider: 'deepseek', messages: [{ role: 'user', content: '崩了' }], fetchImpl });
   assert.strictEqual(res.reply, '先检查 Java');
   assert.strictEqual(res.builtin, true);
   assert.strictEqual(res.model, 'remote-model');
@@ -67,8 +67,8 @@ test('公共 Key 在 10 分钟内只拉一次', async () => {
     }
     return { ok: true, status: 200, text: async () => JSON.stringify({ choices: [{ message: { content: 'ok' } }] }) };
   };
-  await ai.chat({ messages: [{ role: 'user', content: 'a' }], fetchImpl });
-  await ai.chat({ messages: [{ role: 'user', content: 'b' }], fetchImpl });
+  await ai.chat({ provider: 'deepseek', messages: [{ role: 'user', content: 'a' }], fetchImpl });
+  await ai.chat({ provider: 'deepseek', messages: [{ role: 'user', content: 'b' }], fetchImpl });
   assert.strictEqual(pulls, 1);
 });
 
@@ -76,7 +76,7 @@ test('拉取公共 Key 失败时给出可操作提示', async () => {
   reset();
   const fetchImpl = async () => ({ ok: false, status: 502, json: async () => ({}) });
   await assert.rejects(
-    ai.resolveConfig({ fetchImpl }),
+    ai.resolveConfig({ provider: 'deepseek', fetchImpl }),
     /拉取公共 AI Key 失败.*填写自己的 Key/
   );
 });

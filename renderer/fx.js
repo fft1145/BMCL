@@ -575,15 +575,32 @@
     return data;
   }
 
+  function selectedAccountChannel() {
+    const picked = document.querySelector('input[name="fxAccountChannel"]:checked');
+    return picked ? picked.value : 'email';
+  }
+
+  function syncAccountChannel() {
+    const channel = selectedAccountChannel();
+    $('#fxAccountEmail').classList.toggle('hidden', channel !== 'email');
+    $('#fxAccountPhone').classList.toggle('hidden', channel !== 'phone');
+  }
+
+  async function acceptPrivacyOnce() {
+    if (getToken() || state.settings.privacyAcceptedAt) return;
+    await showPrivacyModal();
+    await saveSettings({ privacyAcceptedAt: new Date().toISOString() });
+  }
+
   async function accountLogin() {
     const username = $('#fxAccountUser').value.trim();
     const password = $('#fxAccountPass').value;
     const msg = $('#fxAccountMsg');
     if (!username || !password) { msg.textContent = '请输入用户名和密码'; return; }
-    msg.textContent = '请阅读隐私条款…';
-    await showPrivacyModal();
     msg.textContent = '登录中…';
     try {
+      // 已经登录过的用户不再重复强制阅读条款
+      await acceptPrivacyOnce();
       // 收集系统信息
       const osInfo = await bmcl.getOsInfo().catch(() => ({ platform: 'unknown', version: '' }));
       const clientIp = await bmcl.getClientIp().catch(() => '');
@@ -613,19 +630,78 @@
   async function accountRegister() {
     const username = $('#fxAccountUser').value.trim();
     const password = $('#fxAccountPass').value;
-    const email = $('#fxAccountEmail').value.trim();
-    const phone = $('#fxAccountPhone').value.trim();
+    const channel = selectedAccountChannel();
+    const email = channel === 'email' ? $('#fxAccountEmail').value.trim() : '';
+    const phone = channel === 'phone' ? $('#fxAccountPhone').value.trim() : '';
     const msg = $('#fxAccountMsg');
     if (!username || !password) { msg.textContent = '请输入用户名和密码'; return; }
-    msg.textContent = '请阅读隐私条款…';
-    await showPrivacyModal();
+    if (channel === 'email' && !email) { msg.textContent = '请填写邮箱，用于找回密码'; return; }
+    if (channel === 'phone' && !phone) { msg.textContent = '请填写手机号，用于找回密码'; return; }
     msg.textContent = '注册中…';
     try {
+      // 手机号注册视为已完成验证，不再强制阅读条款
+      if (channel === 'email') {
+        await acceptPrivacyOnce();
+      } else {
+        await saveSettings({ privacyAcceptedAt: new Date().toISOString() });
+      }
       const data = await apiRequest('/auth/register', { method: 'POST', body: JSON.stringify({ username, password, email, phone }) });
       await saveSettings({ launcherAccount: { username: data.user.username, token: data.token, premium: data.user.premium, premiumUntil: data.user.premiumUntil } });
       msg.textContent = '';
       renderAccount();
       toast('注册成功，已自动登录', 'ok');
+    } catch (err) {
+      msg.textContent = err.message;
+    }
+  }
+
+  function accountShowReset(show) {
+    $('#fxAccountLoginCard').classList.toggle('hidden', show);
+    $('#fxAccountResetCard').classList.toggle('hidden', !show);
+    if (show && !$('#fxResetUser').value) {
+      $('#fxResetUser').value = $('#fxAccountUser').value.trim();
+    }
+  }
+
+  async function resetSendCode() {
+    const username = $('#fxResetUser').value.trim();
+    const msg = $('#fxResetSendMsg');
+    if (!username) { msg.textContent = '请输入启动器账号'; return; }
+    msg.textContent = '正在发送…';
+    try {
+      const data = await apiRequest('/auth/forgot-password', {
+        method: 'POST',
+        body: JSON.stringify({ username })
+      });
+      msg.textContent = data.message + (data.masked ? '（' + data.masked + '）' : '');
+    } catch (err) {
+      msg.textContent = err.message;
+    }
+  }
+
+  async function resetSubmit() {
+    const username = $('#fxResetUser').value.trim();
+    const code = $('#fxResetCode').value.trim();
+    const password = $('#fxResetPass').value;
+    const msg = $('#fxResetMsg');
+    if (!username) { msg.textContent = '请输入启动器账号'; return; }
+    if (!/^\d{6}$/.test(code)) { msg.textContent = '请输入 6 位验证码'; return; }
+    if (password.length < 6) { msg.textContent = '新密码至少 6 位'; return; }
+    msg.textContent = '正在重置…';
+    try {
+      const data = await apiRequest('/auth/reset-password', {
+        method: 'POST',
+        body: JSON.stringify({ username, code, password })
+      });
+      msg.textContent = '';
+      $('#fxResetCode').value = '';
+      $('#fxResetPass').value = '';
+      $('#fxResetSendMsg').textContent = '';
+      $('#fxAccountUser').value = username;
+      $('#fxAccountPass').value = '';
+      accountShowReset(false);
+      $('#fxAccountMsg').textContent = data.message || '密码已重置，请使用新密码登录';
+      toast('密码已重置，请重新登录', 'ok');
     } catch (err) {
       msg.textContent = err.message;
     }
@@ -673,6 +749,7 @@
     const acc = state.settings && state.settings.launcherAccount;
     const loggedIn = Boolean(acc && acc.token && acc.username);
     $('#fxAccountLoginCard').classList.toggle('hidden', loggedIn);
+    $('#fxAccountResetCard').classList.add('hidden');
     $('#fxAccountProfileCard').classList.toggle('hidden', !loggedIn);
     if (loggedIn) {
       $('#fxAccountName').textContent = acc.username;
@@ -1336,6 +1413,14 @@
 
     $('#fxAccountLogin').addEventListener('click', accountLogin);
     $('#fxAccountRegister').addEventListener('click', accountRegister);
+    $('#fxAccountForgot').addEventListener('click', () => accountShowReset(true));
+    $('#fxResetBack').addEventListener('click', () => accountShowReset(false));
+    $('#fxResetSend').addEventListener('click', resetSendCode);
+    $('#fxResetSubmit').addEventListener('click', resetSubmit);
+    $$('input[name="fxAccountChannel"]').forEach((radio) => {
+      radio.addEventListener('change', syncAccountChannel);
+    });
+    syncAccountChannel();
     $('#fxAccountRefresh').addEventListener('click', accountRefresh);
     $('#fxAccountLogout').addEventListener('click', accountLogout);
     $('#fxPaymentSubmit').addEventListener('click', paymentSubmit);
