@@ -37,11 +37,11 @@ const seasonal = require('./src/core/seasonal');
 
 const APP_NAME = 'BMCL';
 const APP_VERSION = require('./package.json').version;
-const WEBSITE = 'https://bmcl26.netlify.app';
-// 管理员下发公告：优先读 GitHub 原始文件，官网部署后同样可用
+const WEBSITE = 'https://bmcl26.traesite.cn';
+// 管理员下发公告：优先读线上 API（数据库），静态文件仅作兜底
 const NOTICE_URLS = [
-  'https://raw.githubusercontent.com/fft1145/BMCL/gh-pages/notices.json',
-  WEBSITE + '/notices.json'
+  WEBSITE + '/api/notices',
+  'https://raw.githubusercontent.com/fft1145/BMCL/gh-pages/notices.json'
 ];
 
 let win = null;
@@ -1041,9 +1041,9 @@ async function fetchNotices() {
         notices: list.filter((n) => n && n.title).map((n) => ({
           id: String(n.id || n.title),
           title: String(n.title),
-          body: String(n.body || ''),
-          date: String(n.date || ''),
-          level: n.level === 'warning' ? 'warning' : 'info',
+          body: String(n.content || n.body || ''),
+          date: n.createdAt ? new Date(n.createdAt).toLocaleString('zh-CN') : String(n.date || ''),
+          level: ['warning', 'danger'].includes(n.level) ? n.level : 'info',
           url: typeof n.url === 'string' ? n.url : ''
         })).slice(0, 20)
       };

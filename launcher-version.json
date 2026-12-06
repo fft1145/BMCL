@@ -1,19 +1,19 @@
 {
-  "version": "2.7.2",
-  "name": "BMCL 2.7.2",
-  "tag": "v2.7.2",
-  "publishedAt": "2026-12-06",
+  "version": "2.7.3",
+  "name": "BMCL 2.7.3",
+  "tag": "v2.7.3",
+  "publishedAt": "2026-12-07",
   "pageUrl": "https://bmcl26.traesite.cn/#download",
-  "notes": "2.7.2\n- 找回密码：通过注册邮箱或手机号接收验证码，验证后直接重置密码\n- 注册联系方式改为邮箱/手机号二选一，并用于找回密码\n- 邮箱验证码复用主网站邮件配置；手机号验证码走短信服务\n- 已登录用户和手机号注册用户不再重复强制阅读隐私条款\n- 重置密码后，其他设备上的旧登录状态自动失效",
+  "notes": "2.7.3\n- 修复启动器收不到后台公告的问题：公告改为从线上数据库接口读取，不再依赖旧的静态 notices.json\n- 公告展示统一到启动器公告卡片，避免重复弹窗\n- 更新启动器官网地址为 bmcl26.traesite.cn\n- 管理后台新增最近公告列表与撤回功能",
   "assets": [
     {
       "name": "fft1145-portable.exe",
-      "url": "https://github.com/fft1145/BMCL/releases/download/v2.7.2/Better-MC-Launcher.exe",
+      "url": "https://github.com/fft1145/BMCL/releases/download/v2.7.3/Better-MC-Launcher.exe",
       "mirrors": [
-        "https://gh-proxy.com/https://github.com/fft1145/BMCL/releases/download/v2.7.2/Better-MC-Launcher.exe",
-        "https://ghproxy.net/https://github.com/fft1145/BMCL/releases/download/v2.7.2/Better-MC-Launcher.exe",
-        "https://ghfast.top/https://github.com/fft1145/BMCL/releases/download/v2.7.2/Better-MC-Launcher.exe",
-        "https://github.moeyy.xyz/https://github.com/fft1145/BMCL/releases/download/v2.7.2/Better-MC-Launcher.exe"
+        "https://gh-proxy.com/https://github.com/fft1145/BMCL/releases/download/v2.7.3/Better-MC-Launcher.exe",
+        "https://ghproxy.net/https://github.com/fft1145/BMCL/releases/download/v2.7.3/Better-MC-Launcher.exe",
+        "https://ghfast.top/https://github.com/fft1145/BMCL/releases/download/v2.7.3/Better-MC-Launcher.exe",
+        "https://github.moeyy.xyz/https://github.com/fft1145/BMCL/releases/download/v2.7.3/Better-MC-Launcher.exe"
       ]
     }
   ],
