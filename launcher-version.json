@@ -1,19 +1,19 @@
 {
-  "version": "2.8.0",
-  "name": "BMCL 2.8.0",
-  "tag": "v2.8.0",
+  "version": "2.8.1",
+  "name": "BMCL 2.8.1",
+  "tag": "v2.8.1",
   "publishedAt": "2026-12-12",
   "pageUrl": "https://bmcl26.traesite.cn/#download",
-  "notes": "2.8.0\n- 内核重写：Tauri 2 + Rust，启动器体积更小，版本扫描与游戏启动更快\n- 前端改为 Vue 3 + TypeScript，自绘标题栏，启动 / 下载 / 联机 / 增强 / 设置五页统一\n- 支持原版、Fabric、Forge、NeoForge、OptiFine 安装与镜像源切换\n- 离线账号与微软正版设备码登录，皮肤上传、披风切换、皮肤历史回滚\n- 内置 Modrinth / CurseForge 搜索与一键安装\n- 陶瓦联机、Java 扫描与一键补全、崩溃诊断、AI 助手、音乐播放器、主题与背景\n- 沿用原有数据目录与设置文件，老玩家无需重新配置",
+  "notes": "2.8.1\n- 修复标题栏配色丢失：导航栏恢复实心蓝色，选中项文字清晰可见\n- 修复启动 / 下载 / 增强 / 设置页面左侧出现白色竖条遮挡内容\n- 修复页面高度计算错误导致的底部内容被裁切\n- 设置页开关按钮不再被拉成整行宽\n- 标题栏右侧显示当前版本号",
   "assets": [
     {
-      "name": "BMCL_2.8.0_x64-setup.exe",
-      "url": "https://github.com/fft1145/BMCL/releases/download/v2.8.0/BMCL_2.8.0_x64-setup.exe",
+      "name": "BMCL_2.8.1_x64-setup.exe",
+      "url": "https://github.com/fft1145/BMCL/releases/download/v2.8.1/BMCL_2.8.1_x64-setup.exe",
       "mirrors": [
-        "https://gh-proxy.com/https://github.com/fft1145/BMCL/releases/download/v2.8.0/BMCL_2.8.0_x64-setup.exe",
-        "https://ghproxy.net/https://github.com/fft1145/BMCL/releases/download/v2.8.0/BMCL_2.8.0_x64-setup.exe",
-        "https://ghfast.top/https://github.com/fft1145/BMCL/releases/download/v2.8.0/BMCL_2.8.0_x64-setup.exe",
-        "https://github.moeyy.xyz/https://github.com/fft1145/BMCL/releases/download/v2.8.0/BMCL_2.8.0_x64-setup.exe"
+        "https://gh-proxy.com/https://github.com/fft1145/BMCL/releases/download/v2.8.1/BMCL_2.8.1_x64-setup.exe",
+        "https://ghproxy.net/https://github.com/fft1145/BMCL/releases/download/v2.8.1/BMCL_2.8.1_x64-setup.exe",
+        "https://ghfast.top/https://github.com/fft1145/BMCL/releases/download/v2.8.1/BMCL_2.8.1_x64-setup.exe",
+        "https://github.moeyy.xyz/https://github.com/fft1145/BMCL/releases/download/v2.8.1/BMCL_2.8.1_x64-setup.exe"
       ]
     }
   ],
