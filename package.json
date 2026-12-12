@@ -9,7 +9,7 @@
   "scripts": {
     "start": "electron .",
     "test": "node --test",
-    "dist": "electron-builder --win portable nsis"
+    "dist": "electron-builder --win portable nsis --publish never"
   },
   "devDependencies": {
     "electron": "^33.0.0",
