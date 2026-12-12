@@ -3,6 +3,7 @@ mod state;
 
 use state::AppState;
 use tauri::Manager;
+use tauri_plugin_dialog::{DialogExt, MessageDialogKind};
 
 pub fn run() {
     tauri::Builder::default()
@@ -120,6 +121,34 @@ pub fn run() {
                     .to_string();
             }
             *state::lock(&handle.state::<AppState>().settings) = settings;
+
+            // 启动上报：顺带做管理员封禁校验，失败不阻塞启动
+            let report_handle = handle.clone();
+            std::thread::spawn(move || {
+                let data = state::data_dir(&report_handle);
+                let version = env!("CARGO_PKG_VERSION").to_string();
+                let admin_api = bmcl_core::admin::load_admin_api();
+                let Ok(info) = bmcl_core::admin::report_launch(&data, &version, &admin_api)
+                else {
+                    return;
+                };
+                if !info.get("banned").and_then(|v| v.as_bool()).unwrap_or(false) {
+                    return;
+                }
+                let reason = info
+                    .get("reason")
+                    .and_then(|v| v.as_str())
+                    .unwrap_or("未填写原因");
+                report_handle
+                    .dialog()
+                    .message(format!(
+                        "你已被管理员禁止使用 BMCL 启动器\n\n原因：{reason}\n\n如有疑问，请联系管理员。"
+                    ))
+                    .title("访问已被禁止")
+                    .kind(MessageDialogKind::Error)
+                    .blocking_show();
+                report_handle.exit(0);
+            });
             Ok(())
         })
         .run(tauri::generate_context!())
