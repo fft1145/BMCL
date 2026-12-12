@@ -50,7 +50,7 @@
   "Proto.NotImplemented.Action": "此操作尚未接入 PCL.Proto。",
   "Proto.Settings.InvalidWindowSize": "窗口宽度和高度必须为 100 至 16384 的整数。",
   "Proto.Settings.MemoryEstimate": "估计分配",
-  "Proto.NotImplemented.Initialize": "初始化设置尚未接入 PCL.Proto。",
+  "Proto.NotImplemented.Initialize": "该操作在当前版本中暂不可用。",
   "Proto.Download.Saved": "已保存到：{0}",
   "Proto.Tools.CustomDownloadDescription": "下载 HTTP 或 HTTPS 文件。部分网站可能禁止直接下载。",
   "Proto.NotImplemented.ModifyCore": "实例核心修改尚未接入 PCL.Proto。",
