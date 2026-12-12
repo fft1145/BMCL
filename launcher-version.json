@@ -1,19 +1,19 @@
 {
-  "version": "2.8.1",
-  "name": "BMCL 2.8.1",
-  "tag": "v2.8.1",
+  "version": "2.9.0",
+  "name": "BMCL 2.9.0",
+  "tag": "v2.9.0",
   "publishedAt": "2026-12-12",
   "pageUrl": "https://bmcl26.traesite.cn/#download",
-  "notes": "2.8.1\n- 修复标题栏配色丢失：导航栏恢复实心蓝色，选中项文字清晰可见\n- 修复启动 / 下载 / 增强 / 设置页面左侧出现白色竖条遮挡内容\n- 修复页面高度计算错误导致的底部内容被裁切\n- 设置页开关按钮不再被拉成整行宽\n- 标题栏右侧显示当前版本号",
+  "notes": "2.9.0\n- 整体回到 2.7.4 的实现：界面恢复为 HTML / CSS / JS，样式与 2.7.4 一致\n- 主进程回到原实现，安装、下载、联机、账号、公告接收与封禁校验保持原行为\n- 数据目录、设置文件、账号与皮肤记录继续沿用，无需重新配置",
   "assets": [
     {
-      "name": "BMCL_2.8.1_x64-setup.exe",
-      "url": "https://github.com/fft1145/BMCL/releases/download/v2.8.1/BMCL_2.8.1_x64-setup.exe",
+      "name": "Better-MC-Launcher.exe",
+      "url": "https://github.com/fft1145/BMCL/releases/download/v2.9.0/Better-MC-Launcher.exe",
       "mirrors": [
-        "https://gh-proxy.com/https://github.com/fft1145/BMCL/releases/download/v2.8.1/BMCL_2.8.1_x64-setup.exe",
-        "https://ghproxy.net/https://github.com/fft1145/BMCL/releases/download/v2.8.1/BMCL_2.8.1_x64-setup.exe",
-        "https://ghfast.top/https://github.com/fft1145/BMCL/releases/download/v2.8.1/BMCL_2.8.1_x64-setup.exe",
-        "https://github.moeyy.xyz/https://github.com/fft1145/BMCL/releases/download/v2.8.1/BMCL_2.8.1_x64-setup.exe"
+        "https://gh-proxy.com/https://github.com/fft1145/BMCL/releases/download/v2.9.0/Better-MC-Launcher.exe",
+        "https://ghproxy.net/https://github.com/fft1145/BMCL/releases/download/v2.9.0/Better-MC-Launcher.exe",
+        "https://ghfast.top/https://github.com/fft1145/BMCL/releases/download/v2.9.0/Better-MC-Launcher.exe",
+        "https://github.moeyy.xyz/https://github.com/fft1145/BMCL/releases/download/v2.9.0/Better-MC-Launcher.exe"
       ]
     }
   ],
