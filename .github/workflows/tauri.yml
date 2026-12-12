@@ -6,6 +6,9 @@ on:
     branches: [tauri]
     tags: ['v*']
 
+permissions:
+  contents: write
+
 jobs:
   # 纯 Rust 核心不依赖系统库，先在 Linux 上快速验证能不能编译。
   core:
