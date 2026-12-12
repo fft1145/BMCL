@@ -1506,6 +1506,137 @@
     }
   }
 
+  // ===== 跨启动器互通大厅 =====
+  function renderScaffoldStatus(s) {
+    const card = $('#scaffoldStatusCard');
+    if (!card) return;
+    const status = (s && s.status) || 'idle';
+    const text = $('#scaffoldStatusText');
+    if (status === 'idle') {
+      card.classList.add('hidden');
+      text.textContent = '';
+      return;
+    }
+    card.classList.remove('hidden');
+    text.textContent = status === 'preparing'
+      ? (s.message || '正在准备互通大厅…') + (s.progress ? ' ' + s.progress + '%' : '')
+      : (s.message || (status === 'running' ? '互通大厅运行中' : '互通大厅异常'));
+    $('#scaffoldCodeOut').value = s.code || '';
+    $('#scaffoldAddress').value = s.address || '';
+    const busy = status === 'preparing';
+    $('#btnScaffoldJoin').disabled = busy;
+    $('#btnScaffoldCreate').disabled = busy;
+    $('#btnScaffoldCopy').disabled = !s.code;
+  }
+
+  async function joinScaffold() {
+    const code = $('#scaffoldCode').value.trim();
+    if (!code) { toast('请输入房号', 'error'); return; }
+    try {
+      const result = await bmcl.onlineScaffoldJoin(code);
+      toast('已加入互通大厅，连接地址：' + result.address, 'ok');
+    } catch (err) {
+      toast(err.message || '加入互通大厅失败', 'error');
+    }
+  }
+
+  async function createScaffold() {
+    const port = Number($('#scaffoldPort').value.trim());
+    if (!Number.isInteger(port) || port < 1 || port > 65535) {
+      toast('请填写游戏内「对局域网开放」或服务端使用的端口', 'error');
+      return;
+    }
+    try {
+      const result = await bmcl.onlineScaffoldHost(port);
+      toast('互通大厅已创建：' + result.code, 'ok');
+    } catch (err) {
+      toast(err.message || '创建互通大厅失败', 'error');
+    }
+  }
+
+  // ===== 服务端下载与一键开服 =====
+  async function loadServerVersions() {
+    const sel = $('#serverVersion');
+    if (!sel) return;
+    try {
+      const list = await bmcl.serverVersions();
+      sel.innerHTML = '';
+      for (const item of list) {
+        const opt = document.createElement('option');
+        opt.value = item.id;
+        opt.textContent = item.id;
+        sel.appendChild(opt);
+      }
+      if (!list.length) sel.innerHTML = '<option value="">没有可用的服务端版本</option>';
+      const preferred = (state.settings && state.settings.versionId) || '';
+      if (preferred && list.some((item) => item.id === preferred)) sel.value = preferred;
+    } catch (err) {
+      sel.innerHTML = '<option value="">获取版本失败</option>';
+      toast('获取服务端版本失败：' + (err.message || '网络不可用'), 'error');
+    }
+  }
+
+  function appendServerLog(entry) {
+    const box = $('#serverLog');
+    if (!box || !entry || !entry.line) return;
+    box.textContent += entry.line + '\n';
+    if (box.textContent.length > 200000) box.textContent = box.textContent.slice(-150000);
+    box.scrollTop = box.scrollHeight;
+  }
+
+  function renderServerStatus(s) {
+    const card = $('#serverStatusCard');
+    if (!card) return;
+    const status = (s && s.status) || 'idle';
+    if (status === 'idle') {
+      card.classList.add('hidden');
+      $('#serverStatusText').textContent = '';
+      return;
+    }
+    card.classList.remove('hidden');
+    const labels = {
+      preparing: '准备中',
+      starting: '启动中',
+      running: '运行中',
+      stopping: '正在停止',
+      stopped: '已停止',
+      error: '异常'
+    };
+    let text = labels[status] || status;
+    if (status === 'preparing' && s.progress) text += ' ' + s.progress + '%';
+    if (s.message) text += ' · ' + s.message;
+    $('#serverStatusText').textContent = text;
+    $('#serverAddresses').value = (s.addresses || []).map((item) => item.address).join('   ');
+    $('#serverPlayers').value = String(s.players || 0);
+    const busy = status === 'preparing' || status === 'starting';
+    $('#btnServerStart').disabled = busy;
+    $('#btnServerStop').disabled = !(status === 'starting' || status === 'running');
+  }
+
+  async function startServer() {
+    const version = $('#serverVersion').value;
+    if (!version) { toast('请先选择要开服的游戏版本', 'error'); return; }
+    const port = Number($('#serverPort').value.trim());
+    if (!Number.isInteger(port) || port < 1 || port > 65535) {
+      toast('端口必须是 1-65535 之间的整数', 'error');
+      return;
+    }
+    const memory = Number($('#serverMemory').value.trim()) || 2048;
+    $('#serverLog').textContent = '';
+    try {
+      const result = await bmcl.serverCreate({
+        version,
+        port,
+        memory,
+        onlineMode: $('#serverOnlineMode').value === 'on'
+      });
+      const first = (result.addresses || [])[0];
+      toast('服务器已启动' + (first ? '：' + first.address : ''), 'ok');
+    } catch (err) {
+      toast(err.message || '开服失败', 'error');
+    }
+  }
+
   // ===== 事件绑定 =====
   function bindEvents() {
     document.querySelectorAll('.nav-btn').forEach((btn) => {
@@ -1834,6 +1965,38 @@
       try { await bmcl.onlineStop(); toast('已断开联机', 'ok'); } catch (err) { toast(err.message, 'error'); }
     });
 
+    // 跨启动器互通大厅
+    $('#btnScaffoldClear').addEventListener('click', () => { $('#scaffoldCode').value = ''; });
+    $('#btnScaffoldPaste').addEventListener('click', async () => {
+      try {
+        if (navigator.clipboard) $('#scaffoldCode').value = await navigator.clipboard.readText();
+        else toast('无法读取剪贴板，请手动粘贴', 'error');
+      } catch { toast('无法读取剪贴板，请手动粘贴', 'error'); }
+    });
+    $('#btnScaffoldJoin').addEventListener('click', joinScaffold);
+    $('#btnScaffoldCreate').addEventListener('click', createScaffold);
+    $('#btnScaffoldCopy').addEventListener('click', async () => {
+      const code = $('#scaffoldCodeOut').value.trim();
+      if (!code) return;
+      try {
+        await navigator.clipboard.writeText(code);
+        toast('房号已复制，发给朋友即可', 'ok');
+      } catch { toast('复制失败，请手动选择复制', 'error'); }
+    });
+    $('#btnScaffoldStop').addEventListener('click', async () => {
+      try { await bmcl.onlineScaffoldStop(); toast('已断开互通大厅', 'ok'); } catch (err) { toast(err.message, 'error'); }
+    });
+
+    // 开服
+    $('#btnServerReload').addEventListener('click', loadServerVersions);
+    $('#btnServerStart').addEventListener('click', startServer);
+    $('#btnServerStop').addEventListener('click', async () => {
+      try { await bmcl.serverStop(); toast('正在停止服务器…', 'ok'); } catch (err) { toast(err.message, 'error'); }
+    });
+    $('#btnServerOpenDir').addEventListener('click', () => {
+      bmcl.serverOpenDir().catch((err) => toast(err.message, 'error'));
+    });
+
     // 百宝箱
     $('#btnCleanJunk').addEventListener('click', cleanJunk);
     $('#btnFortune').addEventListener('click', () => {
@@ -1902,6 +2065,12 @@
     bmcl.onDownloadProgress(() => {});
     bmcl.onOnlineStatus((s) => renderOnlineStatus(s));
     bmcl.onlineStatus().then(renderOnlineStatus).catch(() => {});
+    bmcl.onOnlineScaffoldStatus((s) => renderScaffoldStatus(s));
+    bmcl.onlineScaffoldStatus().then(renderScaffoldStatus).catch(() => {});
+    bmcl.onServerStatus((s) => renderServerStatus(s));
+    bmcl.onServerLog((entry) => appendServerLog(entry));
+    bmcl.serverStatus().then(renderServerStatus).catch(() => {});
+    loadServerVersions();
   }
 
   /** 管理员下发公告：读取 notices.json，展示最新一条未被关闭的公告。 */

@@ -107,7 +107,7 @@ function extract(zipPath, destDir) {
 
 async function ensureCore() {
   if (process.platform !== 'win32') {
-    throw new Error('陶瓦联机目前仅支持 Windows');
+    throw new Error('联机功能目前仅支持 Windows');
   }
   const versionDir = path.join(baseDir, ET_VERSION);
   const existing = findFile(versionDir, 'easytier-core.exe');
@@ -115,9 +115,9 @@ async function ensureCore() {
 
   await fsp.mkdir(versionDir, { recursive: true });
   const zipPath = path.join(versionDir, 'easytier.zip');
-  emit({ status: 'preparing', progress: 0, message: '正在下载陶瓦联机组件（首次使用）…' });
+  emit({ status: 'preparing', progress: 0, message: '正在下载联机组网组件（首次使用）…' });
   await download(ET_URL, zipPath);
-  emit({ status: 'preparing', progress: 100, message: '正在解压陶瓦联机组件…' });
+  emit({ status: 'preparing', progress: 100, message: '正在解压联机组网组件…' });
   await extract(zipPath, versionDir);
   await fsp.rm(zipPath, { force: true });
 
@@ -236,6 +236,7 @@ module.exports = {
   configure,
   onStatus,
   getState: () => state,
+  ensureCore,
   join,
   host,
   stop

@@ -26,6 +26,8 @@ const accounts = require('./src/core/accounts');
 const microsoft = require('./src/core/microsoft');
 const terracotta = require('./src/core/terracotta');
 const easytier = require('./src/core/easytier');
+const scaffolding = require('./src/core/scaffolding');
+const serverCore = require('./src/core/server');
 const javaScan = require('./src/core/java-scan');
 const javaDownload = require('./src/core/java-download');
 const admin = require('./src/core/admin');
@@ -1397,11 +1399,13 @@ function registerIpc() {
 
   // ===== 陶瓦联机 =====
   ipcMain.handle('online:join', async (e, code) => {
+    scaffolding.stop();
     const room = terracotta.parseRoomCode(code);
     if (!room.ok) throw new Error(room.message);
     return easytier.join(room, onlineUsername());
   });
   ipcMain.handle('online:host', async (e, port) => {
+    scaffolding.stop();
     const value = Number(port);
     if (!Number.isInteger(value) || value < 100 || value > 65535) {
       throw new Error('端口必须是 100-65535 之间的整数');
@@ -1413,6 +1417,36 @@ function registerIpc() {
     return { ok: true };
   });
   ipcMain.handle('online:status', () => easytier.getState());
+
+  // ===== 跨启动器互通大厅 =====
+  ipcMain.handle('online:scaffoldJoin', async (e, code) => {
+    easytier.stop();
+    return scaffolding.join(code, onlineUsername());
+  });
+  ipcMain.handle('online:scaffoldHost', async (e, port) => {
+    easytier.stop();
+    return scaffolding.host(port, onlineUsername());
+  });
+  ipcMain.handle('online:scaffoldStop', () => {
+    scaffolding.stop();
+    return { ok: true };
+  });
+  ipcMain.handle('online:scaffoldStatus', () => scaffolding.getState());
+
+  // ===== 服务端下载与一键开服 =====
+  ipcMain.handle('server:versions', () => serverCore.listVersions());
+  ipcMain.handle('server:create', (e, options) => serverCore.create(options || {}));
+  ipcMain.handle('server:stop', () => {
+    serverCore.stop();
+    return { ok: true };
+  });
+  ipcMain.handle('server:status', () => serverCore.getState());
+  ipcMain.handle('server:openDir', () => {
+    const dir = serverCore.openDir();
+    fs.mkdirSync(dir, { recursive: true });
+    shell.openPath(dir);
+    return dir;
+  });
 
   // ===== 通用下载（自定义文件 / 皮肤）=====
   ipcMain.handle('download:file', async (e, url, destDir, fileName) => {
@@ -1738,6 +1772,11 @@ app.whenReady().then(() => {
   crashGuard.markSessionStart(sessionFile(), { version: APP_VERSION });
   easytier.configure({ dir: path.join(userData(), 'EasyTier'), machineId: machineId() });
   easytier.onStatus((value) => send('online:status', value));
+  scaffolding.configure({ dir: path.join(userData(), 'EasyTier'), machineId: machineId() });
+  scaffolding.onStatus((value) => send('online:scaffoldStatus', value));
+  serverCore.configure({ dir: path.join(userData(), 'servers'), getSettings });
+  serverCore.onStatus((value) => send('server:status', value));
+  serverCore.onLog((value) => send('server:log', value));
   // B 站音频直链必须带 Referer，否则 403
   session.defaultSession.webRequest.onBeforeSendHeaders(
     { urls: ['*://*.bilivideo.com/*', '*://*.bilivideo.cn/*', '*://*.bilivideo.net/*', '*://*.hdslb.com/*'] },
@@ -1759,11 +1798,15 @@ app.whenReady().then(() => {
 app.on('window-all-closed', () => {
   if (gameProcess) stopGame();
   easytier.stop();
+  scaffolding.stop();
+  serverCore.stop();
   if (process.platform !== 'darwin') app.quit();
 });
 
 app.on('before-quit', () => {
   if (gameProcess) stopGame();
   easytier.stop();
+  scaffolding.stop();
+  serverCore.stop();
   crashGuard.markSessionEnd(sessionFile());
 });

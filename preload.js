@@ -83,6 +83,22 @@ contextBridge.exposeInMainWorld('bmcl', {
   onlineStop: () => ipcRenderer.invoke('online:stop'),
   onlineStatus: () => ipcRenderer.invoke('online:status'),
 
+  // 跨启动器互通大厅
+  onlineScaffoldJoin: (code) => ipcRenderer.invoke('online:scaffoldJoin', code),
+  onlineScaffoldHost: (port) => ipcRenderer.invoke('online:scaffoldHost', port),
+  onlineScaffoldStop: () => ipcRenderer.invoke('online:scaffoldStop'),
+  onlineScaffoldStatus: () => ipcRenderer.invoke('online:scaffoldStatus'),
+  onOnlineScaffoldStatus: (handler) => on('online:scaffoldStatus', handler),
+
+  // 服务端下载与一键开服
+  serverVersions: () => ipcRenderer.invoke('server:versions'),
+  serverCreate: (options) => ipcRenderer.invoke('server:create', options),
+  serverStop: () => ipcRenderer.invoke('server:stop'),
+  serverStatus: () => ipcRenderer.invoke('server:status'),
+  serverOpenDir: () => ipcRenderer.invoke('server:openDir'),
+  onServerStatus: (handler) => on('server:status', handler),
+  onServerLog: (handler) => on('server:log', handler),
+
   // 工具
   cleanJunk: () => ipcRenderer.invoke('tools:cleanJunk'),
   getLaunchCount: () => ipcRenderer.invoke('tools:launchCount'),
