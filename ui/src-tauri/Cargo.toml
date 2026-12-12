@@ -1,0 +1,29 @@
+[package]
+name = "bmcl"
+version = "2.8.0"
+description = "BMCL — Minecraft 启动器"
+authors = ["fft1145"]
+license = "Apache-2.0"
+edition = "2021"
+rust-version = "1.77.2"
+
+[lib]
+name = "bmcl_lib"
+crate-type = ["staticlib", "cdylib", "rlib"]
+
+[build-dependencies]
+tauri-build = { version = "2", features = [] }
+
+[dependencies]
+tauri = { version = "2", features = [] }
+tauri-plugin-dialog = "2"
+tauri-plugin-opener = "2"
+tauri-plugin-os = "2"
+tauri-plugin-log = "2"
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+chrono = { version = "0.4", default-features = false, features = ["clock", "std"] }
+bmcl-core = { path = "../../crates/bmcl-core" }
+
+[features]
+custom-protocol = ["tauri/custom-protocol"]

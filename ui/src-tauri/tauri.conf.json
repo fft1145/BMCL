@@ -1,0 +1,44 @@
+{
+  "$schema": "https://schema.tauri.app/config/2",
+  "productName": "BMCL",
+  "version": "2.8.0",
+  "identifier": "cn.fft1145.bmcl",
+  "build": {
+    "beforeDevCommand": "npm run dev",
+    "devUrl": "http://localhost:5173",
+    "beforeBuildCommand": "npm run build",
+    "frontendDist": "../dist"
+  },
+  "app": {
+    "windows": [
+      {
+        "label": "main",
+        "title": "BMCL",
+        "width": 1000,
+        "height": 640,
+        "minWidth": 860,
+        "minHeight": 540,
+        "resizable": true,
+        "center": true,
+        "decorations": false
+      }
+    ],
+    "security": {
+      "csp": null
+    }
+  },
+  "bundle": {
+    "active": true,
+    "targets": ["nsis"],
+    "icon": [
+      "icons/32x32.png",
+      "icons/128x128.png",
+      "icons/128x128@2x.png",
+      "icons/icon.icns",
+      "icons/icon.ico"
+    ],
+    "publisher": "fft1145",
+    "shortDescription": "BMCL — Minecraft 启动器",
+    "longDescription": "BMCL 是一个面向国内玩家的 Minecraft 启动器：版本管理与启动、Java 自动匹配、模组安装、联机与实用工具，全部在本机完成。"
+  }
+}

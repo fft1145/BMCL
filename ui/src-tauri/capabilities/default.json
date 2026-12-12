@@ -1,0 +1,20 @@
+{
+  "$schema": "../gen/schemas/desktop-schema.json",
+  "identifier": "default",
+  "description": "BMCL 主窗口需要的权限：窗口控制、目录选择、外部链接与日志",
+  "windows": ["main"],
+  "permissions": [
+    "core:default",
+    "core:window:allow-minimize",
+    "core:window:allow-maximize",
+    "core:window:allow-unmaximize",
+    "core:window:allow-close",
+    "core:window:allow-start-dragging",
+    "core:window:allow-is-fullscreen",
+    "core:webview:allow-internal-toggle-devtools",
+    "os:default",
+    "dialog:default",
+    "log:default",
+    "opener:default"
+  ]
+}

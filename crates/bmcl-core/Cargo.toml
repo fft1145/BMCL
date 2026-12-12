@@ -1,0 +1,18 @@
+[package]
+name = "bmcl-core"
+version = "2.8.0"
+edition = "2021"
+description = "BMCL 的纯 Rust 核心：设置、版本、下载、账号、修复与启动逻辑（不依赖 Tauri）"
+license = "Apache-2.0"
+
+[dependencies]
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+md-5 = "0.10"
+sha1 = "0.10"
+zip = { version = "2", default-features = false, features = ["deflate"] }
+ureq = { version = "2.10", features = ["json"] }
+urlencoding = "2"
+uuid = { version = "1", features = ["v4"] }
+rand = "0.8"
+chrono = { version = "0.4", default-features = false, features = ["clock", "std"] }

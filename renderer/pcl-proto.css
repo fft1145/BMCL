@@ -1,9 +1,6 @@
 /* ============================================================
-   PCL.Proto 对齐皮肤
-   参考：https://github.com/PCL-Community/PCL.Proto
-         src/assets/base.css、src/assets/pcl.css
-         components/widget/PButton.vue、PCard.vue、PListItem.vue
-         PHint.vue、PSelectionIndicator.vue、PPrimaryAction.vue
+   PCL 风格皮肤
+   覆盖按钮、卡片、列表、提示条等基础控件的外观变量。
    仅在 PCL 主题（body 无 theme-bmcl）下生效，BMCL 暗色主题完全不受影响。
    本文件必须放在 pcl-skin.css 之后加载。
    ============================================================ */

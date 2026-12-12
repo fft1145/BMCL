@@ -4,3 +4,6 @@ dist/
 *.log
 server/data.json
 server/data.json.tmp
+
+target/
+/ui/dist/

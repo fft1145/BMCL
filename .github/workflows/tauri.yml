@@ -1,0 +1,51 @@
+name: Tauri 构建
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [tauri]
+    tags: ['v*']
+
+jobs:
+  # 纯 Rust 核心不依赖系统库，先在 Linux 上快速验证能不能编译。
+  core:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: swatinem/rust-cache@v2
+        with:
+          workspaces: '.'
+      - run: cargo check -p bmcl-core
+
+  build:
+    needs: core
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: ui/package-lock.json
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: swatinem/rust-cache@v2
+        with:
+          workspaces: '.'
+      - name: 安装前端依赖
+        run: npm ci
+        working-directory: ui
+      - name: 构建安装包
+        uses: tauri-apps/tauri-action@v0
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        with:
+          projectPath: ui
+          tagName: v__VERSION__
+          releaseName: BMCL v__VERSION__
+          releaseBody: |
+            BMCL Minecraft 启动器，Tauri 2 + Rust 实现。
+            下载 `BMCL_x64-setup.exe` 安装即可，数据目录与旧版一致。
+          releaseDraft: false
+          prerelease: false
+          args: --target x86_64-pc-windows-msvc

@@ -1,0 +1,89 @@
+@import './base.css';
+@import './pcl.css';
+
+#app {
+  /* max-width: 1280px;
+  margin: 0 auto;
+  padding: 2rem; */
+  font-weight: normal;
+  width: 100%;
+  height: 100%;
+}
+
+a,
+.blue,
+.tint {
+  text-decoration: none;
+  color: var(--tint-blue);
+}
+
+/* body {
+  display: flex;
+  place-items: center;
+} */
+
+.button-animated:active {
+  transform: scale(0.9);
+}
+
+.subview {
+  padding: 23px;
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+  overflow-y: auto;
+}
+
+:root {
+  user-select: none;
+  -webkit-user-select: none;
+  -moz-user-select: none;
+  -ms-user-select: none;
+}
+
+.checkable {
+  transition: transform 0.2s ease;
+}
+
+.checkable:active {
+  transform: scale(0.8);
+}
+
+.button-grid {
+  margin-block: 12px;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(100px, 1fr));
+  gap: 20px;
+}
+
+.loading-page {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  height: 100%;
+}
+
+/* 禁止大页面滚动 */
+body,
+html {
+  overflow: clip;
+}
+
+.view-content {
+  display: flex;
+  width: 100%;
+  height: 100%;
+  box-sizing: border-box;
+}
+
+@keyframes pcl-zoom-in {
+  from {
+    opacity: 0;
+    transform: scale(0.9);
+  }
+
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
