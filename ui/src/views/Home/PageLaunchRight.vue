@@ -135,7 +135,7 @@ function selectJava(event: Event) {
 
     <PCard title="关于" default-fold-status="fold" fold-arrow="right">
       <div class="pcl-card-body about">
-        <p>BMCL {{ store.info?.version || '2.8.0' }} · {{ store.info?.os }} / {{ store.info?.arch }}</p>
+        <p>BMCL {{ store.info?.version || '2.8.1' }} · {{ store.info?.os }} / {{ store.info?.arch }}</p>
         <p>玩家：{{ store.playerLabel }}<template v-if="store.launchCount"> · 已启动 {{ store.launchCount }} 次</template></p>
         <div class="pcl-button-row">
           <PButton inline @click="store.openWebsite?.()">访问官网</PButton>

@@ -8,7 +8,7 @@ use std::io::{Read, Write};
 use std::path::Path;
 use std::time::Duration;
 
-pub const UA: &str = "BMCL/2.8.0 (Tauri)";
+pub const UA: &str = "BMCL/2.8.1 (Tauri)";
 
 fn agent() -> ureq::Agent {
     ureq::AgentBuilder::new()

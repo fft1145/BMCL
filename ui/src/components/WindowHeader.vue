@@ -2,6 +2,7 @@
 import { computed, ref, watch } from 'vue'
 import { useRoute, useRouter, RouterLink } from 'vue-router'
 import { getCurrentWindow } from '@tauri-apps/api/window'
+import { getVersion } from '@tauri-apps/api/app'
 import { isTauri } from '@tauri-apps/api/core'
 import useSideNavState from '@/stores/windowState'
 import navItems from '@/layout/navItems'
@@ -19,6 +20,11 @@ const isSubPage = ref(false)
 const fromPage = ref<string>()
 const title = ref<string>()
 const isFullscreen = ref(false)
+const appVersion = ref('')
+
+if (isTauri()) {
+  void getVersion().then((version) => (appVersion.value = version))
+}
 
 watch(
   () => route.fullPath,
@@ -64,7 +70,7 @@ if (appWindow && currentPlatform === 'macos') {
       <div v-if="!isSubPage" class="left title">
         <img class="app-logo" :src="logo" alt="" />
         <span class="app-name">BMCL</span>
-        <span class="title-tag">CE</span>
+        <span v-if="appVersion" class="title-tag">v{{ appVersion }}</span>
       </div>
       <div v-else class="left">
         <i class="button-animated" @click="back">

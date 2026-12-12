@@ -1,7 +1,7 @@
 {
   "name": "bmcl-launcher",
   "productName": "Better MC Launcher",
-  "version": "2.8.0",
+  "version": "2.8.1",
   "description": "BMCL — 完全本地运行的 Minecraft 启动器（fft1145 爱发电项目）",
   "main": "main.js",
   "author": "fft1145",

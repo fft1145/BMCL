@@ -29,6 +29,10 @@ const controlId = useId()
   min-width: 0;
   min-height: 28px;
 }
+/* 开关类小按钮按内容宽度显示，不要被网格拉满整行 */
+.setup-control :deep(.mybutton) {
+  justify-self: start;
+}
 .setup-control:has(> input[type='range']) {
   min-height: 19px;
 }

@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { useRoute } from 'vue-router'
-import { useTemplateRef } from 'vue'
+import { useTemplateRef, watch } from 'vue'
 import useSideNavState from '@/stores/windowState'
 import WindowHeader from '@/components/WindowHeader.vue'
 import Modal from '@/components/Modal.vue'
@@ -10,6 +10,15 @@ import { usePageTransition } from '@/composables/usePageTransition'
 const route = useRoute()
 const sideNavState = useSideNavState()
 usePageTransition(useTemplateRef<HTMLElement>('page'))
+
+// 只有启动页有左侧版本列表，其余页面不要留出侧栏底色
+watch(
+  () => route.path,
+  (path) => {
+    if (path !== '/home') sideNavState.setWidth(0)
+  },
+  { immediate: true },
+)
 </script>
 
 <template>
@@ -27,7 +36,8 @@ usePageTransition(useTemplateRef<HTMLElement>('page'))
 <style>
 #page {
   position: relative;
-  height: 100%;
+  flex: 1 1 auto;
+  min-height: 0;
   z-index: 2;
   width: 100%;
   overflow: hidden;
@@ -46,8 +56,8 @@ usePageTransition(useTemplateRef<HTMLElement>('page'))
 }
 
 #main-window {
-  width: 100lvw;
-  height: 100lvh;
+  width: 100%;
+  height: 100%;
   background: var(--base-background);
   overflow: hidden;
   display: flex;

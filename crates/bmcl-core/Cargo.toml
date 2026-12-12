@@ -1,6 +1,6 @@
 [package]
 name = "bmcl-core"
-version = "2.8.0"
+version = "2.8.1"
 edition = "2021"
 description = "BMCL 的纯 Rust 核心：设置、版本、下载、账号、修复与启动逻辑（不依赖 Tauri）"
 license = "Apache-2.0"

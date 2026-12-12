@@ -1,6 +1,6 @@
 {
   "name": "bmcl-ui",
-  "version": "2.8.0",
+  "version": "2.8.1",
   "private": true,
   "type": "module",
   "description": "BMCL 前端（Vue 3 + TypeScript + Vite）",
