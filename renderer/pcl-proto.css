@@ -1,0 +1,525 @@
+/* ============================================================
+   PCL.Proto 对齐皮肤
+   参考：https://github.com/PCL-Community/PCL.Proto
+         src/assets/base.css、src/assets/pcl.css
+         components/widget/PButton.vue、PCard.vue、PListItem.vue
+         PHint.vue、PSelectionIndicator.vue、PPrimaryAction.vue
+   仅在 PCL 主题（body 无 theme-bmcl）下生效，BMCL 暗色主题完全不受影响。
+   本文件必须放在 pcl-skin.css 之后加载。
+   ============================================================ */
+
+body:not(.theme-bmcl){
+  /* —— 主题色（base.css · .theme-blue + components/style.css） —— */
+  --color-text:var(--ce-color-1);
+  --color-text-black:var(--ce-color-1);
+  --color-text-grey:#8c8c8c;
+  --color-tint:#1370f3;
+  --color-tint-dark:#0b5bcb;
+  --color-tint-light:#4890f5;
+  --color-tint-lighter:rgba(19,112,243,.10);
+  --color-tint-rest:rgba(19,112,243,0);
+  --color-tint-shadow:rgba(19,112,243,.45);
+  --half-transparent-blue:rgba(15,111,205,.25);
+  --color-warn:#ce2111;
+  --color-warn-lighter:rgba(206,33,17,.1);
+  --color-ok:#2dbd20;
+  --color-background-soft:rgba(255,255,255,.90);
+  --color-titlebar:#0f6fcd;
+  --control-background:rgba(255,255,255,.33);
+
+  /* PCL CE 色阶 */
+  --ce-color-1:#323b47;
+  --ce-color-2:#1662b6;
+  --ce-color-3:#2078da;
+  --ce-color-4:#5291df;
+  --ce-color-5:#9ec1ee;
+  --ce-color-6:#d8e6f8;
+  --ce-color-7:#e1ecfa;
+  --ce-color-8:#ebf2fc;
+  --ce-gray-1:#4d4d4d;
+  --ce-gray-4:#a6a6a6;
+  --ce-gray-5:#cccccc;
+
+  --pcl-card-shadow:0 0 6px rgba(0,0,0,.10);
+  --pcl-ease-press:cubic-bezier(.22,1,.36,1);
+}
+
+/* ===== 焦点可见性（Proto：:where(button,a,[tabindex]):focus-visible） ===== */
+body:not(.theme-bmcl) :where(button,a,[tabindex]):focus-visible{
+  outline:2px solid var(--color-tint);
+  outline-offset:2px;
+}
+body:not(.theme-bmcl) :where(input,select,textarea):focus-visible{outline:none}
+
+/* ============================================================
+   按钮（PButton / PPrimaryAction）
+   ============================================================ */
+body:not(.theme-bmcl) :is(.btn,#page-fx .fx-btn){
+  display:inline-flex;align-items:center;justify-content:center;gap:7px;
+  height:35px;min-height:35px;padding:0 13px;
+  border:1px solid var(--ce-color-1);border-radius:4px;
+  background-color:var(--color-tint-rest);
+  color:var(--ce-color-1);
+  font-size:13px;font-weight:500;line-height:1;
+  box-shadow:none;
+  transition:
+    background-color .2s linear,
+    border-color .2s linear,
+    color .2s linear,
+    transform .3s .01s var(--pcl-ease-press);
+}
+body:not(.theme-bmcl) :is(.btn,#page-fx .fx-btn):not(:disabled):is(:hover,:active){
+  background-color:var(--color-tint-lighter);
+  border-color:var(--ce-color-2);
+  color:var(--ce-color-2);
+  box-shadow:none;transform:none;
+  transition-duration:.1s;
+}
+body:not(.theme-bmcl) :is(.btn,#page-fx .fx-btn):not(:disabled):active{
+  transform:scale(.955);
+  transition:
+    background-color .2s linear,
+    border-color .2s linear,
+    color .2s linear,
+    transform .08s cubic-bezier(.22,1,.36,1);
+}
+body:not(.theme-bmcl) :is(.btn,#page-fx .fx-btn):disabled{
+  color:var(--color-text-grey);
+  border-color:var(--color-text-grey);
+  background:transparent;
+  cursor:not-allowed;opacity:1;
+}
+
+/* 高亮按钮：实心主题色（CE MyButton ColorType=Highlight） */
+body:not(.theme-bmcl) :is(.btn-primary,#page-fx .fx-btn-primary),
+body:not(.theme-bmcl) :is(.btn-primary,#page-fx .fx-btn-primary):not(:disabled):hover,
+body:not(.theme-bmcl) :is(.btn-primary,#page-fx .fx-btn-primary):not(:disabled):active{
+  background-color:var(--color-tint);
+  border-color:var(--color-tint);
+  color:#fff;
+}
+body:not(.theme-bmcl) :is(.btn-primary,#page-fx .fx-btn-primary):not(:disabled):hover{
+  background-color:var(--color-tint-light);
+  border-color:var(--color-tint-light);
+}
+
+/* 警告按钮 */
+body:not(.theme-bmcl) .btn-danger{
+  background-color:var(--color-tint-rest);
+  border-color:var(--color-warn);
+  color:var(--color-warn);
+}
+body:not(.theme-bmcl) .btn-danger:not(:disabled):hover{
+  background-color:var(--color-warn-lighter);
+  border-color:var(--color-warn);
+  color:var(--color-warn);
+}
+
+/* 紧凑按钮 */
+body:not(.theme-bmcl) :is(.btn-sm,#page-fx .fx-btn-mini){
+  height:28px;min-height:28px;padding:0 10px;font-size:12px;
+}
+body:not(.theme-bmcl) #page-fx .fx-btn-mini{height:22px;min-height:22px;padding:0 8px;font-size:11px}
+
+/* ============================================================
+   卡片（PCard）：圆角 6、柔和描边阴影、悬停染主题色
+   ============================================================ */
+body:not(.theme-bmcl) :is(.card,.fx-card,.version-group,.notice-card,.launch-progress,
+  .progress,.map-link,.ut-list-card,.ac-card,.hm-card){
+  border:1px solid rgba(0,0,0,.02);
+  border-radius:6px;
+  background:var(--color-background-soft);
+  box-shadow:var(--pcl-card-shadow);
+  transition:box-shadow 90ms linear;
+}
+body:not(.theme-bmcl) :is(.card,.fx-card,.version-group,.notice-card,.launch-progress,
+  .map-link,.ut-list-card,.ac-card):hover{
+  box-shadow:0 0 6px var(--color-tint-shadow);
+}
+body:not(.theme-bmcl) .card-head h2{
+  font-size:13px;font-weight:600;color:var(--ce-color-1);letter-spacing:0;
+}
+body:not(.theme-bmcl) :is(.fx-card-title,.ac-card-title){
+  font-size:13px;font-weight:600;color:var(--ce-color-1);
+}
+body:not(.theme-bmcl) :is(.dash-card,.tp-body,.tp-side){border-radius:6px}
+body:not(.theme-bmcl) .card.crash-card{border-color:#f0c1c1;background:#fffafa}
+
+/* 可折叠卡片标题（PCard 折叠头：悬停染主题色） */
+body:not(.theme-bmcl) .vg-toggle{
+  background:transparent;
+  border-bottom:1px solid var(--ce-color-6);
+  font-size:13px;font-weight:600;color:var(--ce-color-1);
+  transition:background-color .18s linear,color .18s linear;
+}
+body:not(.theme-bmcl) .vg-toggle:hover{
+  background:var(--color-tint-lighter);
+  color:var(--ce-color-2);
+  transition-duration:.12s;
+}
+body:not(.theme-bmcl) .vg-arrow{
+  color:var(--color-text-grey);
+  transition:transform 250ms cubic-bezier(.22,1,.36,1),color 90ms linear;
+}
+body:not(.theme-bmcl) .version-group:hover .vg-arrow{color:var(--ce-color-2)}
+
+/* ============================================================
+   表单（pcl.css：输入框 / 下拉框 / 滑块 / 单选）
+   ============================================================ */
+body:not(.theme-bmcl) .page :is(input[type=text],input[type=password],input[type=email],
+  input[type=number],input[type=search],input[type=tel],input[type=url],input:not([type])),
+body:not(.theme-bmcl) .page select,
+body:not(.theme-bmcl) .page textarea{
+  height:30px;
+  padding:0 8px;
+  border:1px solid var(--ce-color-5);
+  border-radius:3px;
+  background:var(--control-background);
+  color:var(--ce-gray-1);
+  font-size:13px;
+  outline:none;box-shadow:none;
+  transition:background-color 100ms linear,border-color 100ms linear;
+}
+body:not(.theme-bmcl) .page textarea{height:auto;min-height:64px;padding:6px 8px;line-height:1.6}
+body:not(.theme-bmcl) .page :is(input,select,textarea)::placeholder{
+  color:var(--ce-gray-4);opacity:1;
+}
+body:not(.theme-bmcl) .page :is(input:not([type=range]):not([type=checkbox]):not([type=radio]),select,textarea):not(:disabled):hover{
+  border-color:var(--ce-color-4);
+  background:var(--ce-color-7);
+}
+body:not(.theme-bmcl) .page :is(input:not([type=range]):not([type=checkbox]):not([type=radio]),select,textarea):focus{
+  border-color:var(--ce-color-3);
+  background:var(--ce-color-7);
+  box-shadow:none;
+  transition-duration:10ms;
+}
+body:not(.theme-bmcl) .page :is(input:not([type=range]):not([type=checkbox]):not([type=radio]),select,textarea):disabled{
+  border-color:var(--ce-gray-5);
+  background:var(--ce-color-8);
+  color:var(--ce-gray-4);
+  -webkit-text-fill-color:var(--ce-gray-4);
+}
+body:not(.theme-bmcl) .page select{
+  padding-right:24px;
+  appearance:none;-webkit-appearance:none;
+  background-image:linear-gradient(45deg,transparent 50%,var(--ce-gray-4) 50%),
+    linear-gradient(135deg,var(--ce-gray-4) 50%,transparent 50%);
+  background-position:calc(100% - 13px) 13px,calc(100% - 9px) 13px;
+  background-size:4px 4px,4px 4px;
+  background-repeat:no-repeat;
+}
+
+/* 滑块：2px 轨道 + 10px 主题色描边拇指 */
+body:not(.theme-bmcl) input[type=range]{
+  width:100%;min-width:0;height:16px;
+  appearance:none;-webkit-appearance:none;
+  background:transparent;cursor:pointer;
+}
+body:not(.theme-bmcl) input[type=range]::-webkit-slider-runnable-track{
+  height:2px;border-radius:1px;
+  background:rgba(140,140,140,.3);
+}
+body:not(.theme-bmcl) input[type=range]::-webkit-slider-thumb{
+  width:10px;height:10px;margin-top:-4px;
+  appearance:none;-webkit-appearance:none;
+  border:1.2px solid var(--color-tint);
+  border-radius:50%;
+  background:#fff;
+  transition:transform 150ms cubic-bezier(.34,1.56,.64,1),border-color 120ms linear;
+}
+body:not(.theme-bmcl) input[type=range]:hover::-webkit-slider-thumb{transform:scale(1.2)}
+body:not(.theme-bmcl) input[type=range]:active::-webkit-slider-thumb{transform:scale(.9)}
+
+/* 单选（pcl.css 的 18px 圆环弹入） */
+body:not(.theme-bmcl) input[type=radio]{
+  width:18px;height:18px;margin:0;flex:0 0 18px;
+  appearance:none;-webkit-appearance:none;
+  border:1.1px solid var(--color-text-grey);
+  border-radius:50%;
+  background:#fff;
+  cursor:pointer;
+  transition:border-color 200ms linear,background-color 100ms linear,transform 150ms ease-out;
+}
+body:not(.theme-bmcl) input[type=radio]:not(:disabled):hover{
+  border-color:var(--color-tint);
+  transition-duration:100ms;
+}
+body:not(.theme-bmcl) input[type=radio]:checked{
+  border-color:var(--color-tint);
+  background:radial-gradient(circle,var(--color-tint) 0 4.4px,#fff 4.5px);
+  animation:pcl-radio-check 390ms both;
+}
+body:not(.theme-bmcl) input[type=radio]:disabled{cursor:not-allowed;opacity:.5}
+body:not(.theme-bmcl) input[type=checkbox]{accent-color:var(--color-tint)}
+@keyframes pcl-radio-check{
+  0%{transform:scale(1)}
+  38.5%{transform:scale(.82);animation-timing-function:cubic-bezier(.34,1.56,.64,1)}
+  100%{transform:scale(1)}
+}
+
+/* ============================================================
+   列表项（PListItem + PSelectionIndicator）
+   ============================================================ */
+body:not(.theme-bmcl) :is(.version-item,.mod-item){
+  position:relative;
+  padding:8px 10px;
+  border-bottom:1px solid var(--ce-color-6);
+  border-radius:4px;
+  background-color:var(--color-tint-rest);
+  transition:background-color 180ms linear;
+}
+body:not(.theme-bmcl) :is(.version-item,.mod-item):hover{
+  background-color:var(--color-tint-lighter);
+  transition-duration:120ms;
+}
+body:not(.theme-bmcl) :is(.version-item,.mod-item):active{background-color:var(--half-transparent-blue)}
+
+/* 选中的版本：左侧 4px 圆头指示条（替代原来的整块浅蓝） */
+body:not(.theme-bmcl) .version-item.selected{
+  background-color:var(--color-tint-lighter);
+  border-left:none;
+}
+body:not(.theme-bmcl) :is(.version-item,.dl-cat,.set-cat,.ap-item){position:relative}
+body:not(.theme-bmcl) :is(.version-item,.dl-cat,.set-cat,.ap-item)::before{
+  content:"";
+  position:absolute;left:2px;top:calc(50% - 11.5px);
+  width:4px;height:23px;border-radius:2px;
+  background:var(--color-tint);
+  opacity:0;transform:scaleY(0);
+  transition:
+    transform 120ms cubic-bezier(.55,0,1,.45),
+    opacity 70ms linear 40ms;
+  pointer-events:none;
+}
+body:not(.theme-bmcl) :is(.version-item.selected,.dl-cat.active,.set-cat.active,.ap-item.active)::before{
+  opacity:1;transform:scaleY(1);
+  transition:
+    transform 300ms cubic-bezier(.34,1.56,.64,1),
+    opacity 0s linear 0s;
+}
+
+/* 侧栏分类（SideNavItem）：选中=主题色文字 + 指示条，而非整块实心 */
+body:not(.theme-bmcl) :is(.dl-cat,.set-cat){
+  padding:0 12px;height:34px;
+  border-radius:4px;
+  color:var(--ce-color-1);
+  background-color:var(--color-tint-rest);
+  transition:background-color 180ms linear,color 120ms linear,transform 120ms linear;
+}
+body:not(.theme-bmcl) :is(.dl-cat,.set-cat):hover{
+  background-color:var(--color-tint-lighter);
+  color:var(--ce-color-2);
+  transform:none;
+}
+body:not(.theme-bmcl) :is(.dl-cat,.set-cat).active{
+  background-color:var(--color-tint-lighter);
+  color:var(--color-tint);
+  font-weight:600;
+  animation:none;
+}
+body:not(.theme-bmcl) :is(.dl-cat,.set-cat).active svg{stroke:currentColor}
+
+/* 账号面板列表 */
+body:not(.theme-bmcl) .ap-item{border-radius:4px;transition:background-color 180ms linear}
+body:not(.theme-bmcl) .ap-item:hover{background-color:var(--color-tint-lighter)}
+body:not(.theme-bmcl) .ap-item.active{background-color:var(--color-tint-lighter);color:var(--ce-color-2);font-weight:600}
+
+/* ============================================================
+   胶囊 / 标签（pcl-chip 尺寸 27px / 圆角 13.5）
+   ============================================================ */
+body:not(.theme-bmcl) :is(.dl-bmcl-tab,.fx-tab,.fx-mtab,.utab){
+  height:27px;min-height:27px;
+  padding:0 12px;
+  border:0;border-radius:13.5px;
+  background-color:var(--color-tint-rest);
+  color:var(--color-tint);
+  font-size:13px;font-weight:500;
+  display:inline-flex;align-items:center;justify-content:center;
+  transition:background-color 150ms linear,color 120ms linear;
+}
+body:not(.theme-bmcl) .fx-tabs{
+  background:transparent;border:0;padding:0;border-radius:0;
+}
+body:not(.theme-bmcl) :is(.dl-bmcl-tab,.fx-tab,.fx-mtab,.utab):hover{
+  background-color:var(--color-tint-lighter);
+  color:var(--color-tint);
+  border-color:transparent;
+  transition-duration:90ms;
+}
+body:not(.theme-bmcl) :is(.dl-bmcl-tab,.fx-tab,.fx-mtab,.utab).on,
+body:not(.theme-bmcl) :is(.dl-bmcl-tab,.fx-tab,.fx-mtab,.utab).on:hover{
+  background-color:var(--color-tint);
+  color:#fff;
+  font-weight:600;
+  box-shadow:none;
+  transition-duration:120ms;
+}
+body:not(.theme-bmcl) .tag{
+  height:20px;padding:0 8px;
+  border:0;border-radius:10px;
+  background-color:var(--color-tint-lighter);
+  color:var(--color-tint);
+  font-size:11px;
+  display:inline-flex;align-items:center;
+}
+body:not(.theme-bmcl) :is(.v-type,.mod-cat){
+  padding:1px 4px;
+  border:0;border-radius:3px;
+  background:var(--ce-color-6);
+  color:var(--ce-color-2);
+  font-size:11px;line-height:14px;
+  text-transform:none;
+}
+body:not(.theme-bmcl) :is(.v-type.snapshot,.v-type.old){
+  background:var(--ce-color-8);
+  color:var(--ce-color-2);
+}
+
+/* 可折叠卡片（PCard 折叠头：点击标题折叠 / 展开，箭头 250ms 旋转） */
+body:not(.theme-bmcl) .card.pcl-fold > .card-head{
+  cursor:pointer;user-select:none;
+}
+body:not(.theme-bmcl) .card.pcl-fold > .card-head h2{flex:1;min-width:0}
+body:not(.theme-bmcl) .card.pcl-fold > .card-head::after{
+  content:"";flex:0 0 8px;width:8px;height:8px;margin-left:8px;
+  border-right:1.6px solid var(--color-text-grey);
+  border-bottom:1.6px solid var(--color-text-grey);
+  transform:rotate(-45deg);
+  transition:transform 250ms cubic-bezier(.22,1,.36,1),border-color 90ms linear;
+}
+body:not(.theme-bmcl) .card.pcl-fold:hover > .card-head::after{border-color:var(--ce-color-2)}
+body:not(.theme-bmcl) .card.pcl-fold.folded > .card-head{margin-bottom:0}
+body:not(.theme-bmcl) .card.pcl-fold.folded > .card-head::after{transform:rotate(45deg)}
+body:not(.theme-bmcl) .card.pcl-fold.folded > :not(.card-head){display:none}
+
+/* ============================================================
+   提示 (PHint)：左侧 3px 色条 + 12px 文本
+   ============================================================ */
+body:not(.theme-bmcl) :is(.banner,.lobby-tip){
+  border:0;border-left:3px solid;
+  border-radius:3px;
+  padding:6px 10px;
+  font-size:12px;line-height:1.7;
+  background-color:#dcedfd;
+  border-left-color:#0b6ed0;
+  color:#0b6ed0;
+}
+body:not(.theme-bmcl) .banner.error{
+  background-color:#fee6e8;
+  border-left-color:#f42b3c;
+  color:#f42b3c;
+}
+body:not(.theme-bmcl) .banner.ok{
+  background-color:#e6f7e4;
+  border-left-color:#3ba32b;
+  color:#2b7d1f;
+}
+body:not(.theme-bmcl) :is(.hint,.fx-hint){font-size:12px;color:var(--color-text-grey);line-height:1.7}
+body:not(.theme-bmcl) .hint b{color:var(--ce-color-1)}
+
+/* ============================================================
+   空状态 / 加载 / 进度
+   ============================================================ */
+body:not(.theme-bmcl) .empty{
+  display:flex;flex-direction:column;align-items:center;justify-content:center;
+  gap:8px;padding:24px 16px;
+  color:var(--color-text-grey);font-size:13px;text-align:center;
+}
+body:not(.theme-bmcl) :is(.bar,.lp-bar){
+  height:2px;border-radius:1px;
+  background:rgba(140,140,140,.3);
+}
+body:not(.theme-bmcl) :is(.bar,.lp-bar) i{
+  background:var(--color-tint);
+  border-radius:1px;
+}
+body:not(.theme-bmcl) .toast{
+  border-radius:4px;
+  border:1px solid rgba(0,0,0,.02);
+  border-left:3px solid var(--color-tint);
+  background:var(--color-background-soft);
+  box-shadow:0 2px 12px rgba(0,0,0,.14);
+  color:var(--ce-color-1);
+}
+
+/* ============================================================
+   启动页（PPrimaryAction：胶囊 + 柔和投影 + 按下缩放）
+   ============================================================ */
+body:not(.theme-bmcl) .launch-btn{
+  border:0;border-radius:27px;
+  background:var(--color-tint);
+  box-shadow:0 0 18px rgba(0,0,0,.15);
+  animation:none;
+  transition:
+    background-color .2s linear,
+    transform .3s .01s var(--pcl-ease-press);
+}
+body:not(.theme-bmcl) .launch-btn:hover{
+  background:var(--color-tint-light);
+  box-shadow:0 0 18px rgba(0,0,0,.15);
+  animation:none;
+  transition-duration:.1s,.3s;
+}
+body:not(.theme-bmcl) .launch-btn:active{
+  transform:scale(.955);
+  transition:background-color .2s linear,transform .08s cubic-bezier(.22,1,.36,1);
+}
+body:not(.theme-bmcl) .launch-stop,
+body:not(.theme-bmcl) .launch-stop:hover{
+  background:var(--color-warn);
+  box-shadow:0 0 18px rgba(0,0,0,.15);
+}
+body:not(.theme-bmcl) .lb-title{font-size:15px;font-weight:700;letter-spacing:1px}
+body:not(.theme-bmcl) .lb-sub{font-size:11px;color:rgba(255,255,255,.86)}
+
+body:not(.theme-bmcl) .instance-btn{
+  border:1px solid var(--ce-color-5);
+  border-radius:4px;
+  background:var(--control-background);
+  color:var(--ce-color-1);
+  transition:background-color .18s linear,border-color .18s linear,color .18s linear;
+}
+body:not(.theme-bmcl) .instance-btn:hover{
+  background:var(--ce-color-7);
+  border-color:var(--ce-color-4);
+  color:var(--ce-color-2);
+}
+body:not(.theme-bmcl) .pa-btn{
+  border:1px solid var(--ce-color-5);
+  border-radius:4px;
+  background:var(--control-background);
+  color:var(--ce-color-1);
+  transition:background-color .18s linear,border-color .18s linear,color .18s linear;
+}
+body:not(.theme-bmcl) .pa-btn:hover{
+  background:var(--ce-color-7);
+  border-color:var(--ce-color-4);
+  color:var(--ce-color-2);
+}
+body:not(.theme-bmcl) .avatar-shell{background:var(--ce-color-8);box-shadow:inset 0 0 0 1px var(--ce-color-6)}
+
+/* ============================================================
+   标题栏 / 顶部导航：Proto 没有下划线指示，激活态就是白色胶囊
+   ============================================================ */
+body:not(.theme-bmcl) .nav-btn::after{display:none}
+body:not(.theme-bmcl) .nav-btn{
+  height:27px;min-height:27px;padding:0 12px;margin:0 5px;
+  border-radius:13.5px;
+  transition:background-color 150ms linear,color 120ms linear;
+}
+body:not(.theme-bmcl) .nav-btn:hover{transform:none}
+body:not(.theme-bmcl) .nav-btn.active{transform:none;animation:none}
+body:not(.theme-bmcl) .tb-ce{color:var(--color-titlebar)}
+
+/* ============================================================
+   动效偏好
+   ============================================================ */
+@media (prefers-reduced-motion:reduce){
+  body:not(.theme-bmcl) *,
+  body:not(.theme-bmcl) *::before,
+  body:not(.theme-bmcl) *::after{
+    animation-duration:.01ms !important;
+    transition-duration:.01ms !important;
+  }
+}

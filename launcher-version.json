@@ -1,19 +1,19 @@
 {
-  "version": "2.7.3",
-  "name": "BMCL 2.7.3",
-  "tag": "v2.7.3",
-  "publishedAt": "2026-12-07",
+  "version": "2.7.4",
+  "name": "BMCL 2.7.4",
+  "tag": "v2.7.4",
+  "publishedAt": "2026-12-12",
   "pageUrl": "https://bmcl26.traesite.cn/#download",
-  "notes": "2.7.3\n- 修复启动器收不到后台公告的问题：公告改为从线上数据库接口读取，不再依赖旧的静态 notices.json\n- 公告展示统一到启动器公告卡片，避免重复弹窗\n- 更新启动器官网地址为 bmcl26.traesite.cn\n- 管理后台新增最近公告列表与撤回功能",
+  "notes": "2.7.4\n- 界面样式对齐 PCL.Proto：按钮、卡片、输入框、滑块、单选、列表选中条、提示条、胶囊标签全部换成 PCL.Proto 的视觉规范\n- 设置页卡片支持点击标题折叠 / 展开\n- 侧栏分类改为主题色文字 + 左侧选中指示条\n- 启动按钮改为胶囊造型，按下回弹\n- BMCL 暗色主题不受影响",
   "assets": [
     {
       "name": "fft1145-portable.exe",
-      "url": "https://github.com/fft1145/BMCL/releases/download/v2.7.3/Better-MC-Launcher.exe",
+      "url": "https://github.com/fft1145/BMCL/releases/download/v2.7.4/Better-MC-Launcher.exe",
       "mirrors": [
-        "https://gh-proxy.com/https://github.com/fft1145/BMCL/releases/download/v2.7.3/Better-MC-Launcher.exe",
-        "https://ghproxy.net/https://github.com/fft1145/BMCL/releases/download/v2.7.3/Better-MC-Launcher.exe",
-        "https://ghfast.top/https://github.com/fft1145/BMCL/releases/download/v2.7.3/Better-MC-Launcher.exe",
-        "https://github.moeyy.xyz/https://github.com/fft1145/BMCL/releases/download/v2.7.3/Better-MC-Launcher.exe"
+        "https://gh-proxy.com/https://github.com/fft1145/BMCL/releases/download/v2.7.4/Better-MC-Launcher.exe",
+        "https://ghproxy.net/https://github.com/fft1145/BMCL/releases/download/v2.7.4/Better-MC-Launcher.exe",
+        "https://ghfast.top/https://github.com/fft1145/BMCL/releases/download/v2.7.4/Better-MC-Launcher.exe",
+        "https://github.moeyy.xyz/https://github.com/fft1145/BMCL/releases/download/v2.7.4/Better-MC-Launcher.exe"
       ]
     }
   ],
