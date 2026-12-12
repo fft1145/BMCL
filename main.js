@@ -1210,6 +1210,24 @@ function registerIpc() {
     if (typeof target === 'string' && target) return shell.openPath(target);
     return null;
   });
+  // 打开随程序附带的隐私条款；离线副本缺失时打开官网页面
+  ipcMain.handle('shell:openPrivacy', async () => {
+    const resources = process.resourcesPath || '';
+    const candidates = [
+      path.join(__dirname, 'build', 'privacy.html'),
+      path.join(resources, 'privacy.html'),
+      path.join(resources, 'app.asar', 'build', 'privacy.html')
+    ];
+    const local = candidates.find((file) => {
+      try { return fs.existsSync(file); } catch (e) { return false; }
+    });
+    if (local) {
+      const error = await shell.openPath(local);
+      if (!error) return { local: true, path: local };
+    }
+    await shell.openExternal('https://bmcl26.traesite.cn/privacy.html');
+    return { local: false };
+  });
   ipcMain.handle('window:minimize', () => { if (win && !win.isDestroyed()) win.minimize(); });
   ipcMain.handle('window:maximize', () => {
     if (!win || win.isDestroyed()) return false;

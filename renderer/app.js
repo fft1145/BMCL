@@ -1590,6 +1590,10 @@
       el.addEventListener('click', (e) => { e.preventDefault(); bmcl.openExternal(el.dataset.open); });
     });
 
+    // 隐私条款：打开随程序附带的离线副本，失败时由主进程回退到官网页面
+    const privacyBtn = $('#btnOpenPrivacy');
+    if (privacyBtn) privacyBtn.addEventListener('click', () => bmcl.openPrivacy());
+
     // 启动页
     $('#btnLaunch').addEventListener('click', () => launchGame());
     $('#btnStop').addEventListener('click', stopGame);

@@ -1,19 +1,29 @@
 {
-  "version": "2.9.0",
-  "name": "BMCL 2.9.0",
-  "tag": "v2.9.0",
+  "version": "2.9.1",
+  "name": "BMCL 2.9.1",
+  "tag": "v2.9.1",
   "publishedAt": "2026-12-12",
   "pageUrl": "https://bmcl26.traesite.cn/#download",
-  "notes": "2.9.0\n- 整体回到 2.7.4 的实现：界面恢复为 HTML / CSS / JS，样式与 2.7.4 一致\n- 主进程回到原实现，安装、下载、联机、账号、公告接收与封禁校验保持原行为\n- 数据目录、设置文件、账号与皮肤记录继续沿用，无需重新配置",
+  "notes": "2.9.1\n- 新增安装版：带安装向导与卸载程序，安装时先阅读隐私条款\n- 安装目录与开始菜单附带隐私条款离线副本，设置页「关于」可随时打开\n- 单文件便携版继续提供，两种形式功能一致\n- 其余行为与 2.9.0 相同",
   "assets": [
     {
       "name": "Better-MC-Launcher.exe",
-      "url": "https://github.com/fft1145/BMCL/releases/download/v2.9.0/Better-MC-Launcher.exe",
+      "url": "https://github.com/fft1145/BMCL/releases/download/v2.9.1/Better-MC-Launcher.exe",
       "mirrors": [
-        "https://gh-proxy.com/https://github.com/fft1145/BMCL/releases/download/v2.9.0/Better-MC-Launcher.exe",
-        "https://ghproxy.net/https://github.com/fft1145/BMCL/releases/download/v2.9.0/Better-MC-Launcher.exe",
-        "https://ghfast.top/https://github.com/fft1145/BMCL/releases/download/v2.9.0/Better-MC-Launcher.exe",
-        "https://github.moeyy.xyz/https://github.com/fft1145/BMCL/releases/download/v2.9.0/Better-MC-Launcher.exe"
+        "https://gh-proxy.com/https://github.com/fft1145/BMCL/releases/download/v2.9.1/Better-MC-Launcher.exe",
+        "https://ghproxy.net/https://github.com/fft1145/BMCL/releases/download/v2.9.1/Better-MC-Launcher.exe",
+        "https://ghfast.top/https://github.com/fft1145/BMCL/releases/download/v2.9.1/Better-MC-Launcher.exe",
+        "https://github.moeyy.xyz/https://github.com/fft1145/BMCL/releases/download/v2.9.1/Better-MC-Launcher.exe"
+      ]
+    },
+    {
+      "name": "BMCL-Setup-2.9.1.exe",
+      "url": "https://github.com/fft1145/BMCL/releases/download/v2.9.1/BMCL-Setup-2.9.1.exe",
+      "mirrors": [
+        "https://gh-proxy.com/https://github.com/fft1145/BMCL/releases/download/v2.9.1/BMCL-Setup-2.9.1.exe",
+        "https://ghproxy.net/https://github.com/fft1145/BMCL/releases/download/v2.9.1/BMCL-Setup-2.9.1.exe",
+        "https://ghfast.top/https://github.com/fft1145/BMCL/releases/download/v2.9.1/BMCL-Setup-2.9.1.exe",
+        "https://github.moeyy.xyz/https://github.com/fft1145/BMCL/releases/download/v2.9.1/BMCL-Setup-2.9.1.exe"
       ]
     }
   ],

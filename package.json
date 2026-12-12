@@ -1,7 +1,7 @@
 {
   "name": "bmcl-launcher",
   "productName": "Better MC Launcher",
-  "version": "2.9.0",
+  "version": "2.9.1",
   "description": "BMCL — 基于 PCL2 交互思路的 Minecraft 启动器（fft1145 爱发电项目）",
   "main": "main.js",
   "author": "fft1145",
@@ -9,7 +9,7 @@
   "scripts": {
     "start": "electron .",
     "test": "node --test",
-    "dist": "electron-builder --win portable"
+    "dist": "electron-builder --win portable nsis"
   },
   "devDependencies": {
     "electron": "^33.0.0",
@@ -28,11 +28,40 @@
       "build/icon.png",
       "package.json"
     ],
+    "extraResources": [
+      {
+        "from": "build/privacy.html",
+        "to": "privacy.html"
+      }
+    ],
     "win": {
       "icon": "build/icon.ico",
-      "target": "portable",
-      "artifactName": "Better-MC-Launcher.exe",
+      "target": [
+        {
+          "target": "portable",
+          "arch": ["x64"]
+        },
+        {
+          "target": "nsis",
+          "arch": ["x64"]
+        }
+      ],
       "signAndEditExecutable": false
+    },
+    "portable": {
+      "artifactName": "Better-MC-Launcher.exe"
+    },
+    "nsis": {
+      "oneClick": false,
+      "perMachine": false,
+      "allowToChangeInstallationDirectory": true,
+      "createDesktopShortcut": true,
+      "createStartMenuShortcut": true,
+      "shortcutName": "BMCL",
+      "artifactName": "BMCL-Setup-${version}.exe",
+      "license": "build/license.rtf",
+      "include": "build/installer.nsh",
+      "uninstallDisplayName": "BMCL ${version}（Better MC Launcher）"
     }
   }
 }

@@ -10,6 +10,7 @@ function on(channel, handler) {
 
 contextBridge.exposeInMainWorld('bmcl', {
   // 基础
+  openPrivacy: () => ipcRenderer.invoke('shell:openPrivacy'),
   info: () => ipcRenderer.invoke('app:info'),
   preflight: () => ipcRenderer.invoke('preflight'),
   getNotices: () => ipcRenderer.invoke('notices:fetch'),
