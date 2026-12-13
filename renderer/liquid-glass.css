@@ -1,0 +1,154 @@
+/* ============================================================
+   Liquid Glass（液态玻璃）
+   只在鼠标悬停的组件上出现，光斑跟随指针位置。
+   不改变组件默认外观，也不参与任何布局计算。
+   全局生效：所有卡片 / 面板 / 对话框 / 列表项。
+   ============================================================ */
+
+:is(.card,.notice-card,.fx-card,.version-group,.dash-card,.ac-card,.hm-card,
+  .map-link,.ut-list-card,.ann-dialog,.launch-progress,.festival-card,
+  .fx-history-card,.theme-card,.mg-pack-card,.account-panel,.mod-item,
+  .reco-item,.quick-item,.bmcl-quick-item,.version-item,.ap-item){
+  --lg-x:50%;
+  --lg-y:0%;
+  position:relative;
+  isolation:isolate;
+}
+
+/* 玻璃内部的柔光，跟随指针 */
+:is(.card,.notice-card,.fx-card,.version-group,.dash-card,.ac-card,.hm-card,
+  .map-link,.ut-list-card,.ann-dialog,.launch-progress,.festival-card,
+  .fx-history-card,.theme-card,.mg-pack-card,.account-panel,.mod-item,
+  .reco-item,.quick-item,.bmcl-quick-item,.version-item,.ap-item)::before{
+  content:"";
+  position:absolute;
+  inset:0;
+  z-index:-1;
+  border-radius:inherit;
+  pointer-events:none;
+  background:
+    radial-gradient(170px circle at var(--lg-x) var(--lg-y),
+      rgba(255,255,255,.94) 0%, rgba(146,194,255,.52) 30%, rgba(130,186,255,0) 66%),
+    radial-gradient(360px circle at var(--lg-x) var(--lg-y),
+      rgba(64,132,250,.16), rgba(64,132,250,0) 72%);
+  opacity:0;
+  transition:opacity .22s ease;
+}
+
+/* 边缘的一圈高光，像玻璃厚度 */
+:is(.card,.notice-card,.fx-card,.version-group,.dash-card,.ac-card,.hm-card,
+  .map-link,.ut-list-card,.ann-dialog,.launch-progress,.festival-card,
+  .fx-history-card,.theme-card,.mg-pack-card,.account-panel,.mod-item,
+  .reco-item,.quick-item,.bmcl-quick-item,.version-item,.ap-item)::after{
+  content:"";
+  position:absolute;
+  inset:0;
+  border-radius:inherit;
+  padding:1px;
+  pointer-events:none;
+  background:radial-gradient(240px circle at var(--lg-x) var(--lg-y),
+    rgba(255,255,255,1), rgba(150,200,255,.85) 28%, rgba(120,180,255,0) 66%);
+  -webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);
+  -webkit-mask-composite:xor;
+  mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);
+  mask-composite:exclude;
+  opacity:0;
+  transition:opacity .22s ease;
+}
+
+body:not(.lg-off) :is(.card,.notice-card,.fx-card,.version-group,.dash-card,.ac-card,.hm-card,
+  .map-link,.ut-list-card,.ann-dialog,.launch-progress,.festival-card,
+  .fx-history-card,.theme-card,.mg-pack-card,.account-panel,.mod-item,
+  .reco-item,.quick-item,.bmcl-quick-item,.version-item,.ap-item):hover::before,
+body:not(.lg-off) :is(.card,.notice-card,.fx-card,.version-group,.dash-card,.ac-card,.hm-card,
+  .map-link,.ut-list-card,.ann-dialog,.launch-progress,.festival-card,
+  .fx-history-card,.theme-card,.mg-pack-card,.account-panel,.mod-item,
+  .reco-item,.quick-item,.bmcl-quick-item,.version-item,.ap-item):hover::after{opacity:1}
+
+body:not(.theme-bmcl):not(.lg-off) :is(.card,.notice-card,.fx-card,.version-group,.dash-card,
+  .ac-card,.hm-card,.map-link,.ut-list-card,.ann-dialog,.launch-progress,
+  .festival-card,.fx-history-card,.theme-card,.mg-pack-card,.account-panel,
+  .mod-item,.reco-item,.quick-item,.bmcl-quick-item,.version-item,.ap-item):hover{
+  background:
+    radial-gradient(220px circle at var(--lg-x) var(--lg-y),
+      rgba(255,255,255,.98) 0%, rgba(112,170,255,.78) 24%, rgba(104,164,255,.34) 45%, rgba(120,180,255,0) 70%),
+    radial-gradient(520px circle at var(--lg-x) var(--lg-y),
+      rgba(34,116,238,.3), rgba(34,116,238,0) 74%),
+    linear-gradient(135deg,rgba(255,255,255,.94),rgba(236,246,255,.9) 50%,rgba(255,255,255,.92)) !important;
+  border-color:rgba(19,112,243,.55) !important;
+  -webkit-backdrop-filter:blur(20px) saturate(190%);
+  backdrop-filter:blur(20px) saturate(190%);
+  box-shadow:
+    0 0 0 1px rgba(120,176,255,.45),
+    0 18px 40px -20px rgba(11,91,203,.55),
+    0 0 30px -6px rgba(70,140,255,.6),
+    inset 0 1px 0 rgba(255,255,255,.95);
+}
+
+/* 悬停时卡片内部的大块面板一起透光，光斑才不会被挡住 */
+body:not(.theme-bmcl):not(.lg-off) .card:hover .log,
+body:not(.theme-bmcl):not(.lg-off) .notice-card:hover .log{
+  background:rgba(255,255,255,.32);
+  border-color:rgba(150,190,240,.45);
+  transition:background .22s ease,border-color .22s ease;
+}
+
+body.theme-bmcl :is(.card,.notice-card,.fx-card,.version-group,.dash-card,
+  .ac-card,.hm-card,.map-link,.ut-list-card,.ann-dialog,.launch-progress,
+  .festival-card,.fx-history-card,.theme-card,.mg-pack-card,.account-panel,
+  .mod-item,.reco-item,.quick-item,.bmcl-quick-item,.version-item,.ap-item)::before{
+  background:
+    radial-gradient(240px circle at var(--lg-x) var(--lg-y),
+      rgba(198,235,178,.20), rgba(198,235,178,0) 62%),
+    radial-gradient(440px circle at var(--lg-x) var(--lg-y),
+      rgba(96,170,72,.18), rgba(96,170,72,0) 72%);
+}
+
+body.theme-bmcl :is(.card,.notice-card,.fx-card,.version-group,.dash-card,
+  .ac-card,.hm-card,.map-link,.ut-list-card,.ann-dialog,.launch-progress,
+  .festival-card,.fx-history-card,.theme-card,.mg-pack-card,.account-panel,
+  .mod-item,.reco-item,.quick-item,.bmcl-quick-item,.version-item,.ap-item)::after{
+  background:radial-gradient(190px circle at var(--lg-x) var(--lg-y),
+    rgba(186,230,160,.55), rgba(186,230,160,0) 62%);
+}
+
+body.theme-bmcl:not(.lg-off) :is(.card,.notice-card,.fx-card,.version-group,.dash-card,
+  .ac-card,.hm-card,.map-link,.ut-list-card,.ann-dialog,.launch-progress,
+  .festival-card,.fx-history-card,.theme-card,.mg-pack-card,.account-panel,
+  .mod-item,.reco-item,.quick-item,.bmcl-quick-item,.version-item,.ap-item):hover{
+  background:
+    radial-gradient(210px circle at var(--lg-x) var(--lg-y),
+      rgba(228,255,212,.34) 0%, rgba(132,214,98,.30) 26%, rgba(90,170,70,0) 64%),
+    radial-gradient(480px circle at var(--lg-x) var(--lg-y),
+      rgba(96,190,64,.26), rgba(96,190,64,0) 74%),
+    linear-gradient(135deg,rgba(34,41,35,.86),rgba(24,31,26,.76)) !important;
+  border-color:rgba(120,204,82,.55) !important;
+  -webkit-backdrop-filter:blur(20px) saturate(160%);
+  backdrop-filter:blur(20px) saturate(160%);
+  box-shadow:
+    0 0 0 1px rgba(120,200,84,.28),
+    0 14px 34px -20px rgba(0,0,0,.9),
+    0 0 26px -8px rgba(110,205,64,.6),
+    inset 0 1px 0 rgba(255,255,255,.1);
+}
+
+/* 自定义壁纸下卡片本身是半透明的，悬停时进一步玻璃化 */
+body.fx-has-wall:not(.lg-off) :is(.card,.notice-card,.fx-card,.dash-card,.ann-dialog,
+  .festival-card,.theme-card,.mg-pack-card):hover{
+  background:rgba(255,255,255,.55) !important;
+}
+body.fx-wall-dark.fx-has-wall:not(.lg-off) :is(.card,.notice-card,.fx-card,.dash-card,.ann-dialog,
+  .festival-card,.theme-card,.mg-pack-card):hover{
+  background:rgba(18,20,24,.55) !important;
+}
+
+@media (prefers-reduced-motion:reduce){
+  :is(.card,.notice-card,.fx-card,.version-group,.dash-card,.ac-card,.hm-card,
+    .map-link,.ut-list-card,.ann-dialog,.launch-progress,.festival-card,
+    .fx-history-card,.theme-card,.mg-pack-card,.account-panel,.mod-item,
+    .reco-item,.quick-item,.bmcl-quick-item,.version-item,.ap-item)::before,
+  :is(.card,.notice-card,.fx-card,.version-group,.dash-card,.ac-card,.hm-card,
+    .map-link,.ut-list-card,.ann-dialog,.launch-progress,.festival-card,
+    .fx-history-card,.theme-card,.mg-pack-card,.account-panel,.mod-item,
+    .reco-item,.quick-item,.bmcl-quick-item,.version-item,.ap-item)::after{transition:none}
+}

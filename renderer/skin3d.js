@@ -86,7 +86,7 @@
 
   // ---------- 方块几何 ----------
   // faces: [px,py,pz] 尺寸，uv 基点是贴图左上角
-  function box(w, h, d, ux, uy, pad) {
+  function box(w, h, d, ux, uy, pad, texH) {
     const p = pad || 0;
     const x = w / 2 + p, y = h / 2 + p, z = d / 2 + p;
     const T = [ux + d, uy, w, d];
@@ -96,9 +96,10 @@
     const L = [ux + d + w, uy + d, d, h];
     const K = [ux + 2 * d + w, uy + d, w, h];
     const S = 64;
+    const SH = texH || 64;
     const uv = (r, flipU, flipV) => {
       let u0 = r[0] / S, u1 = (r[0] + r[2]) / S;
-      let v0 = r[1] / S, v1 = (r[1] + r[3]) / S;
+      let v0 = r[1] / SH, v1 = (r[1] + r[3]) / SH;
       if (flipU) { const t = u0; u0 = u1; u1 = t; }
       if (flipV) { const t = v0; v0 = v1; v1 = t; }
       return [u0, u1, v0, v1];
@@ -146,10 +147,15 @@
       { name: 'pantsR', w: 4, h: 12, d: 4, x: -2, y: 6, z: 0, uv: [0, 32], pad: 0.5 },
       { name: 'pantsL', w: 4, h: 12, d: 4, x: 2, y: 6, z: 0, uv: [0, 48], pad: 0.5 }
     ];
+    parts.push({
+      name: 'cape', w: 10, h: 16, d: 1, x: 0, y: 16, z: -2.9,
+      uv: [0, 0], texH: 32, cape: true
+    });
     return parts.map((p) => ({
       name: p.name,
+      cape: Boolean(p.cape),
       x: p.x, y: p.y, z: p.z,
-      data: box(p.w, p.h, p.d, p.uv[0], p.uv[1], p.pad)
+      data: box(p.w, p.h, p.d, p.uv[0], p.uv[1], p.pad, p.texH)
     }));
   }
 
@@ -164,6 +170,7 @@
       this.lastX = 0;
       this.lastY = 0;
       this.texture = null;
+      this.capeTexture = null;
       this.parts = null;
       this.raf = 0;
       this.ok = false;
@@ -265,6 +272,43 @@
       });
     }
 
+    setCapeFromImage(img) {
+      const gl = this.gl;
+      if (!gl) return;
+      if (this.capeTexture) gl.deleteTexture(this.capeTexture);
+      const tex = gl.createTexture();
+      gl.bindTexture(gl.TEXTURE_2D, tex);
+      gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, false);
+      gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, img);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.NEAREST);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.NEAREST);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+      this.capeTexture = tex;
+      if (this.autoRotate) this.start();
+      this.draw();
+    }
+
+    loadCapeFromURL(url) {
+      return new Promise((resolve, reject) => {
+        const img = new Image();
+        img.onload = () => {
+          this.setCapeFromImage(img);
+          resolve(true);
+        };
+        img.onerror = () => reject(new Error('无法读取披风图片'));
+        img.src = url;
+      });
+    }
+
+    clearCape() {
+      if (this.capeTexture) {
+        this.gl.deleteTexture(this.capeTexture);
+        this.capeTexture = null;
+      }
+      this.draw();
+    }
+
     resize() {
       const dpr = Math.min(2, global.devicePixelRatio || 1);
       const w = this.canvas.clientWidth || 220;
@@ -296,7 +340,6 @@
       gl.uniformMatrix4fv(this.uProj, false, this.proj);
       gl.uniformMatrix4fv(this.uView, false, this.view);
       gl.activeTexture(gl.TEXTURE0);
-      gl.bindTexture(gl.TEXTURE_2D, this.texture);
       gl.uniform1i(this.uTex, 0);
       gl.uniform1f(this.uAlpha, 1);
 
@@ -305,6 +348,9 @@
       const t = Date.now() / 950;
       const bob = Math.sin(t) * 0.45;
       this.parts.forEach((part, i) => {
+        const texture = part.cape ? this.capeTexture : this.texture;
+        if (!texture) return;
+        gl.bindTexture(gl.TEXTURE_2D, texture);
         gl.bindBuffer(gl.ARRAY_BUFFER, this.buffers[i]);
         gl.enableVertexAttribArray(this.aPos);
         gl.enableVertexAttribArray(this.aUV);
@@ -358,7 +404,9 @@
     dispose() {
       this.stop();
       if (this.texture) this.gl.deleteTexture(this.texture);
+      if (this.capeTexture) this.gl.deleteTexture(this.capeTexture);
       this.texture = null;
+      this.capeTexture = null;
     }
   }
 

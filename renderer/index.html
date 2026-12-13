@@ -11,6 +11,7 @@
   <link rel="stylesheet" href="bmcl-skin.css">
   <link rel="stylesheet" href="fx.css">
   <link rel="stylesheet" href="festival.css">
+  <link rel="stylesheet" href="liquid-glass.css">
 </head>
 <body>
 <div class="fx-wall" id="fxWall"></div>
@@ -89,8 +90,8 @@
         <div class="player-box">
           <div class="avatar-shell">
             <img class="avatar" id="playerAvatar" src="../build/icon.png" alt="玩家头像">
-            <img class="player-body bmcl-only" id="playerBody" src="https://mc-heads.net/body/fft1145/right" alt="玩家模型">
           </div>
+          <canvas class="player-preview bmcl-only" id="playerPreviewCanvas" aria-label="玩家模型预览"></canvas>
           <div class="player-name" id="topAccount">fft1145</div>
           <div class="player-tag">正版验证</div>
           <div class="player-actions">
@@ -269,7 +270,10 @@
         <div class="notice-card hidden ann-card">
           <div class="notice-head">
             <span class="notice-title">公告</span>
-            <button class="notice-close" title="关闭公告">×</button>
+            <div class="notice-head-actions">
+              <button class="ann-history-btn" type="button">历史公告</button>
+              <button class="notice-close" title="关闭公告">×</button>
+            </div>
           </div>
           <div class="ann-body"></div>
           <p class="notice-foot ann-foot"></p>
@@ -733,6 +737,17 @@
             </div>
           </div>
           <div class="card">
+            <div class="card-head"><h2>液态玻璃</h2><span class="hint">鼠标悬停时组件表面泛出跟随指针的光斑</span></div>
+            <div class="option-list">
+              <label class="option-row"><span>效果开关</span>
+                <select class="input" id="setLiquidGlass">
+                  <option value="on" selected>开启</option>
+                  <option value="off">关闭（老机器 / 省电）</option>
+                </select>
+              </label>
+            </div>
+          </div>
+          <div class="card">
             <div class="card-head"><h2>外观</h2></div>
             <p class="about">启动器主题、背景、字体等外观设置将在此处提供。</p>
           </div>
@@ -811,6 +826,7 @@
               <button class="btn btn-sm" data-open="https://bmcl26.traesite.cn">访问官网</button>
               <button class="btn btn-sm" data-open="https://github.com/fft1145/BMCL">GitHub 仓库</button>
               <button class="btn btn-sm" id="btnOpenPrivacy">隐私条款与用户协议</button>
+              <button class="btn btn-sm" id="btnNoticeHistory">历史公告</button>
             </div>
           </div>
         </div>
@@ -953,11 +969,11 @@
         <div class="set-sub" data-subbody="server">
           <div class="lobby-tip">
             <span class="lt-ico">ⓘ</span>
-            <span>一键下载官方服务端并启动，会自动写好 EULA 与 server.properties；开服后把局域网地址发给朋友即可</span>
+            <span>本地开服会自动写好 EULA 与 server.properties，把局域网地址发给朋友即可；想关掉电脑也一直在线，直接用下面的 Oracle Cloud 免费云开服</span>
           </div>
 
           <div class="card">
-            <div class="card-head"><h2>服务端下载与开服</h2><span class="hint">首次开服需要下载服务端文件</span></div>
+            <div class="card-head"><h2>服务端下载与开服（本地）</h2><span class="hint">首次开服需要下载服务端文件</span></div>
             <div class="option-list">
               <label class="option-row"><span>游戏版本</span>
                 <div style="display:flex;gap:8px;width:100%">
@@ -973,6 +989,12 @@
                   <option value="on">开启（仅正版账号）</option>
                 </select>
               </label>
+              <label class="option-row"><span>自动内网穿透</span>
+                <select class="input" id="serverAutoTunnel">
+                  <option value="on" selected>开启（开服后自动生成房号）</option>
+                  <option value="off">关闭（仅局域网可进）</option>
+                </select>
+              </label>
             </div>
             <div class="row wrap">
               <button class="btn btn-primary" id="btnServerStart">下载并开服</button>
@@ -981,13 +1003,79 @@
             </div>
           </div>
 
+          <div class="card" id="ociCard">
+            <div class="card-head"><h2>Oracle Cloud 自动开服</h2><span class="hint" id="ociStatusText">免费云服务器 · 关掉电脑也在线</span></div>
+            <p class="about">用 Oracle Cloud 的永久免费 ARM 服务器开服：启动器会自动创建虚拟网络、放行端口、安装 Java 与官方服务端，并注册为开机自启。部署使用上方选择的版本、端口与正版验证设置。</p>
+
+            <div class="oci-steps">
+              <span><b>1</b> 打开 Oracle 控制台，右上角头像 →「用户设置」→「API 密钥」→「添加 API 密钥」</span>
+              <span><b>2</b> 选择「粘贴公钥」，把下面的公钥粘进去，再复制生成的指纹</span>
+              <span><b>3</b> 填好区域、租户 OCID、用户 OCID 与指纹，点「测试连接」→「一键部署并开服」</span>
+            </div>
+
+            <div class="option-list">
+              <label class="option-row"><span>区域</span>
+                <select class="input" id="ociRegion"></select>
+              </label>
+              <label class="option-row"><span>租户 OCID</span><input id="ociTenancy" placeholder="ocid1.tenancy.oc1..xxxx"></label>
+              <label class="option-row"><span>用户 OCID</span><input id="ociUser" placeholder="ocid1.user.oc1..xxxx"></label>
+              <label class="option-row"><span>密钥指纹</span><input id="ociFingerprint" placeholder="aa:bb:cc:…（生成密钥后自动填入）"></label>
+              <label class="option-row"><span>内存（GB）</span><input id="ociMemory" value="8" inputmode="numeric" style="max-width:120px"></label>
+            </div>
+            <p class="hint" style="margin-top:6px">区域要选注册账号时填写的「主区域」，Always Free 免费额度只在主区域生效。</p>
+
+            <div class="oci-keybox">
+              <div class="row wrap">
+                <button class="btn btn-sm" id="btnOciGenKey">生成密钥</button>
+                <button class="btn btn-sm" id="btnOciCopyKey">复制公钥</button>
+                <button class="btn btn-sm" id="btnOciConsole">打开 Oracle 控制台</button>
+                <button class="btn btn-sm" id="btnOciTest">测试连接</button>
+              </div>
+              <textarea id="ociPublicKey" readonly rows="4" placeholder="点击「生成密钥」后这里会显示公钥"></textarea>
+            </div>
+
+            <div class="row wrap">
+              <button class="btn btn-primary" id="btnOciDeploy">一键部署并开服</button>
+              <button class="btn" id="btnOciCancel" disabled>取消</button>
+            </div>
+
+            <div class="oci-result hidden" id="ociResult">
+              <span>公网地址</span>
+              <input id="ociAddress" readonly>
+              <button class="btn btn-sm" id="btnOciCopyAddress">复制</button>
+              <button class="btn btn-sm" id="btnOciViewInstance">查看云主机</button>
+            </div>
+
+            <pre id="ociLog" style="max-height:220px;overflow:auto;margin:10px 0 0;padding:10px;border-radius:8px;background:#20262e;color:#c7d5e2;border:1px solid #2c343d;font-family:'Cascadia Mono',Consolas,monospace;font-size:12px;line-height:1.55;white-space:pre-wrap"></pre>
+
+            <div class="oci-warn">
+              <b>安全提示（务必先看）</b>
+              <ul>
+                <li>私钥会明文保存在本机数据目录的 <code>oci.json</code> 里，相当于账号钥匙，<b>不要发给任何人、不要截图外传</b>；怀疑泄露时到 Oracle 删除该 API 密钥即可作废。</li>
+                <li>建议在 Oracle 里单独建一个 API 用户、只给最小权限，不要用主账号的密钥。</li>
+                <li>免费额度（Always Free A1：2 OCPU / 12 GB 内存 / 200 GB 存储 / 10 TB 出站）在 7 天内 CPU、网络、内存 95 分位长期低于 20% 时，实例可能被 Oracle 回收；长期无人进服建议偶尔上线。</li>
+                <li>关闭正版验证后任何人都能进服，存在熊服与作弊风险，请自行备份存档、按需加白名单。</li>
+                <li>免费实例是共享资源，容量不足时创建会失败，可稍后重试或换区域；云开服仅支持 1.18 及以上版本，内存上限 10 GB。</li>
+                <li>连不上时先多等几分钟（首次要下载服务端）；仍不行可在控制台 Cloud Shell 里执行 <code>sudo cat /var/log/bmcl-init.log</code> 查看安装日志。</li>
+              </ul>
+              <p>本功能只调用 Oracle 官方 API，不收取任何费用，也不是广告；免费额度与回收规则以 Oracle 官网为准。</p>
+            </div>
+          </div>
+
           <div class="card hidden" id="serverStatusCard">
             <div class="card-head"><h2>服务器状态</h2><span class="hint" id="serverStatusText"></span></div>
             <div class="option-list">
               <label class="option-row"><span>局域网地址</span><input id="serverAddresses" readonly></label>
               <label class="option-row"><span>在线玩家</span><input id="serverPlayers" readonly></label>
+              <label class="option-row"><span>互通房号</span>
+                <div style="display:flex;gap:8px;width:100%">
+                  <input id="serverTunnelCode" placeholder="开服后自动生成" readonly>
+                  <button class="btn btn-sm" id="btnCopyTunnelCode">复制</button>
+                </div>
+              </label>
             </div>
-            <pre id="serverLog" style="max-height:260px;overflow:auto;margin:8px 0 0;padding:10px;border-radius:8px;background:rgba(0,0,0,.25);font-size:12px;line-height:1.5;white-space:pre-wrap"></pre>
+            <p class="hint" id="serverTunnelHint">开服后自动创建互通大厅，把房号发给朋友，在「联机 → 大厅」输入即可加入（PCL CE / HMCL / FCL 通用）</p>
+            <pre id="serverLog" style="max-height:260px;overflow:auto;margin:8px 0 0;padding:10px;border-radius:8px;background:#20262e;color:#c7d5e2;border:1px solid #2c343d;font-family:'Cascadia Mono',Consolas,monospace;font-size:12px;line-height:1.55;white-space:pre-wrap"></pre>
           </div>
         </div>
 
@@ -1090,7 +1178,10 @@
         <div class="notice-card hidden ann-card">
           <div class="notice-head">
             <span class="notice-title">公告</span>
-            <button class="notice-close" title="关闭公告">×</button>
+            <div class="notice-head-actions">
+              <button class="ann-history-btn" type="button">历史公告</button>
+              <button class="notice-close" title="关闭公告">×</button>
+            </div>
           </div>
           <div class="ann-body"></div>
           <p class="notice-foot ann-foot"></p>
@@ -1654,6 +1745,19 @@
   </div>
 </div>
 
+<!-- 历史公告 -->
+<div class="ann-modal hidden" id="annHistoryModal">
+  <div class="ann-dialog">
+    <header class="ann-dialog-head">
+      <h2>历史公告</h2>
+      <button class="ann-dialog-close" id="annHistoryClose" type="button" aria-label="关闭">×</button>
+    </header>
+    <div class="ann-history-list" id="annHistoryList">
+      <p class="ann-history-empty">正在读取公告…</p>
+    </div>
+  </div>
+</div>
+
 <script src="i18n.js"></script>
 <script src="app.js"></script>
 <script src="bmcl-dash.js"></script>
@@ -1662,5 +1766,7 @@
 <script src="fx.js"></script>
 <script src="festival.js"></script>
 <script src="pcl-proto.js"></script>
+<script src="liquid-glass.js"></script>
+<script src="player-preview.js"></script>
 </body>
 </html>

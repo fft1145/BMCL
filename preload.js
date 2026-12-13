@@ -95,9 +95,23 @@ contextBridge.exposeInMainWorld('bmcl', {
   serverCreate: (options) => ipcRenderer.invoke('server:create', options),
   serverStop: () => ipcRenderer.invoke('server:stop'),
   serverStatus: () => ipcRenderer.invoke('server:status'),
+  serverTunnel: () => ipcRenderer.invoke('server:tunnel'),
+  onServerTunnel: (handler) => on('server:tunnel', handler),
   serverOpenDir: () => ipcRenderer.invoke('server:openDir'),
   onServerStatus: (handler) => on('server:status', handler),
   onServerLog: (handler) => on('server:log', handler),
+
+  // Oracle Cloud 自动开服
+  ociGetConfig: () => ipcRenderer.invoke('oci:getConfig'),
+  ociSaveConfig: (patch) => ipcRenderer.invoke('oci:saveConfig', patch),
+  ociGenKey: () => ipcRenderer.invoke('oci:genKey'),
+  ociTest: () => ipcRenderer.invoke('oci:test'),
+  ociDeploy: (options) => ipcRenderer.invoke('oci:deploy', options),
+  ociCancel: () => ipcRenderer.invoke('oci:cancel'),
+  ociStatus: () => ipcRenderer.invoke('oci:status'),
+  ociOpenConsole: (target) => ipcRenderer.invoke('oci:openConsole', target),
+  onOciStatus: (handler) => on('oci:status', handler),
+  onOciLog: (handler) => on('oci:log', handler),
 
   // 工具
   cleanJunk: () => ipcRenderer.invoke('tools:cleanJunk'),
@@ -147,6 +161,8 @@ contextBridge.exposeInMainWorld('bmcl', {
   setCape: (capeId) => ipcRenderer.invoke('skin:setCape', capeId),
   clearCape: () => ipcRenderer.invoke('skin:clearCape'),
   skinCurrentFile: () => ipcRenderer.invoke('skin:currentFile'),
+  skinCurrentCape: () => ipcRenderer.invoke('skin:currentCape'),
+  uploadLocalSkin: (variant) => ipcRenderer.invoke('account:skinUploadLocal', variant),
 
   // 事件
   onLog: (handler) => on('app:log', handler),

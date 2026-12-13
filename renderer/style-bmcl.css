@@ -379,17 +379,15 @@ body.theme-bmcl .mod-item{
 body.theme-bmcl .mod-item:hover{background:rgba(60,133,39,.08)}
 
 /* ============================================================
-   BMCL 玩家模型（中心身体渲染）
+   BMCL 玩家模型（主界面 3D 预览）
    ============================================================ */
-body.theme-bmcl .player-body{
-  display:block !important;
-  width:120px;height:240px;margin:0 auto;
-  image-rendering:pixelated;
-  filter:drop-shadow(0 6px 12px rgba(0,0,0,.5));
-}
-body.theme-bmcl .avatar{display:none}
-body.theme-bmcl .avatar-shell{
-  background:linear-gradient(180deg,rgba(60,133,39,.18),rgba(0,0,0,0));
-  padding:12px 0;
+body.theme-bmcl .avatar-shell{display:none}
+.player-preview{display:none}
+body.theme-bmcl .player-preview{
+  display:block;
+  width:132px;height:214px;
+  margin:0 auto;
+  touch-action:none;
+  filter:drop-shadow(0 8px 16px rgba(0,0,0,.55));
 }
 

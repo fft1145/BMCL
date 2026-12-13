@@ -48,7 +48,7 @@ const DEFAULTS = {
   language: 'auto',          // auto | zh-CN | zh-TW | zh-HK | en-US | en-GB | en-AU | ja-JP | de-DE
   versionSettings: {},       // 每个版本独立的内存 / Java / 玩家名 / 隔离方式
   festivalMode: 'auto',      // auto | off | april | spring
-  liquidGlass: false,        // 可选：液态玻璃外观
+  liquidGlassOff: false,     // true = 关闭液态玻璃（默认开启）
   // ===== 2.7.0 新增 =====
   launcherAccount: {         // 启动器独立账号（与游戏账号完全隔离）
     username: '',
@@ -152,7 +152,7 @@ function normalize(input) {
   out.language = LANGUAGES.includes(out.language) ? out.language : 'auto';
   out.versionSettings = normalizeVersionSettings(out.versionSettings);
   out.festivalMode = ['auto', 'off', 'april', 'spring'].includes(out.festivalMode) ? out.festivalMode : 'auto';
-  out.liquidGlass = Boolean(out.liquidGlass);
+  out.liquidGlassOff = Boolean(out.liquidGlassOff);
   out.launcherAccount = normalizeLauncherAccount(out.launcherAccount);
   out.musicSource = out.musicSource === 'netease' ? 'netease' : 'bilibili';
   out.saveFavorites = Array.isArray(out.saveFavorites)

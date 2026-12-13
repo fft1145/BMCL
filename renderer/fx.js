@@ -251,6 +251,19 @@
     }
   }
 
+  /** 把当前使用中的披风贴到 3D 模型背面 */
+  async function refreshViewerCape() {
+    const viewer = ensureViewer();
+    if (!viewer || !bmcl.skinCurrentCape) return;
+    try {
+      const cape = await bmcl.skinCurrentCape();
+      if (cape && cape.file) await viewer.loadCapeFromURL(fileUrl(cape.file));
+      else viewer.clearCape();
+    } catch (_) {
+      viewer.clearCape();
+    }
+  }
+
   /* ---------------- AI ---------------- */
   function appendMsg(role, text, extraClass) {
     const log = $('#fxAiLog');
@@ -870,6 +883,7 @@
     } else {
       $('#fxSkinIdle').textContent = '未登录或没有皮肤，登录正版账号后会显示';
     }
+    refreshViewerCape();
     await refreshSkinHistory();
     await refreshCapes();
   }
@@ -939,6 +953,8 @@
               await bmcl.setCape(node.dataset.cape);
               toast('披风已切换', 'ok');
               refreshCapes();
+              refreshViewerCape();
+              if (window.PlayerPreview) window.PlayerPreview.refresh();
             } catch (err) {
               toast(err.message, 'error');
             }
@@ -953,6 +969,8 @@
               await bmcl.clearCape();
               toast('已关闭披风', 'ok');
               refreshCapes();
+              refreshViewerCape();
+              if (window.PlayerPreview) window.PlayerPreview.refresh();
             } catch (err) {
               toast(err.message, 'error');
             }
@@ -1340,6 +1358,7 @@
         toast('皮肤已上传到 Mojang', 'ok');
         if (res.record && res.record.file) await loadSkinIntoViewer(res.record.file);
         await refreshSkinPane();
+        if (window.PlayerPreview) window.PlayerPreview.refresh();
       } catch (err) {
         toast(err.message, 'error');
       }

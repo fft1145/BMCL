@@ -28,6 +28,7 @@ const terracotta = require('./src/core/terracotta');
 const easytier = require('./src/core/easytier');
 const scaffolding = require('./src/core/scaffolding');
 const serverCore = require('./src/core/server');
+const ociCore = require('./src/core/oci');
 const javaScan = require('./src/core/java-scan');
 const javaDownload = require('./src/core/java-download');
 const admin = require('./src/core/admin');
@@ -153,6 +154,58 @@ function machineId() {
 
 function log(message, level) {
   send('app:log', { message, level: level || 'info', time: new Date().toISOString() });
+}
+
+/* ===== 开服自动内网穿透 =====
+ * 服务端启动后自动用 Easytier 建一个互通大厅，把 MC 端口转发出去，
+ * 朋友在「联机 → 大厅」里输入房号即可加入（PCL CE / HMCL / FCL 通用）。
+ */
+let serverTunnel = { status: 'idle', code: '', address: '', message: '' };
+let serverTunnelOwned = false;
+
+function sendServerTunnel(patch) {
+  serverTunnel = { ...serverTunnel, ...patch };
+  send('server:tunnel', serverTunnel);
+}
+
+async function startServerTunnel(port) {
+  const current = scaffolding.getState();
+  if (current.status === 'running' && current.mode === 'host') {
+    sendServerTunnel({
+      status: 'running',
+      code: current.code,
+      address: current.address,
+      message: '沿用已创建的大厅'
+    });
+    return;
+  }
+  sendServerTunnel({ status: 'preparing', code: '', address: '', message: '正在创建内网穿透…' });
+  serverTunnelOwned = true;
+  try {
+    const result = await scaffolding.host(port, onlineUsername());
+    sendServerTunnel({
+      status: 'running',
+      code: result.code,
+      address: result.address,
+      message: '内网穿透已就绪'
+    });
+    log('内网穿透已就绪，房号 ' + result.code);
+  } catch (err) {
+    sendServerTunnel({
+      status: 'error',
+      code: '',
+      address: '',
+      message: err.message || '内网穿透失败'
+    });
+    log('内网穿透失败：' + (err.message || '未知错误'), 'warn');
+  }
+}
+
+function stopServerTunnel() {
+  if (!serverTunnelOwned) return;
+  serverTunnelOwned = false;
+  scaffolding.stop();
+  sendServerTunnel({ status: 'idle', code: '', address: '', message: '' });
 }
 
 function extractZip(zipFile, destDir) {
@@ -1355,6 +1408,50 @@ function registerIpc() {
     await withMsTokenRetry(account, (acc) => microsoft.resetSkin(acc.accessToken));
     return { ok: true };
   });
+  /** 离线账号：直接把本地 PNG 存进皮肤库，不访问 Mojang */
+  ipcMain.handle('account:skinUploadLocal', async (e, variant) => {
+    const picked = await dialog.showOpenDialog(win, {
+      title: '选择皮肤 PNG（64×64 或 64×32）',
+      filters: [{ name: '皮肤', extensions: ['png'] }],
+      properties: ['openFile']
+    });
+    if (picked.canceled || !picked.filePaths.length) return null;
+    const file = picked.filePaths[0];
+    let size = null;
+    try {
+      const buf = fs.readFileSync(file);
+      if (buf.length >= 24 && buf.toString('ascii', 1, 4) === 'PNG') {
+        size = { width: buf.readUInt32BE(16), height: buf.readUInt32BE(20) };
+      }
+    } catch (err) {
+      throw new Error('无法读取皮肤文件：' + err.message);
+    }
+    if (!size || size.width !== 64 || (size.height !== 32 && size.height !== 64)) {
+      throw new Error('皮肤必须是 64×64 或 64×32 的 PNG 图片');
+    }
+    const account = accounts.getActiveAccount(userData());
+    const record = skinStore.add(userData(), file, {
+      name: path.basename(file),
+      variant: variant === 'slim' ? 'slim' : 'classic',
+      source: 'local',
+      account: account ? account.name : ''
+    });
+    if (account && account.type === 'offline') {
+      const data = accounts.loadAccounts(userData());
+      const target = data.accounts.find((a) => a.id === account.id);
+      if (target) {
+        target.skins = [{
+          file: record.file,
+          variant: variant === 'slim' ? 'slim' : 'classic',
+          source: 'local'
+        }];
+        target.updatedAt = new Date().toISOString();
+        accounts.saveAccounts(userData(), data);
+      }
+    }
+    log('本地皮肤已保存：' + (account ? account.name : path.basename(file)), 'ok');
+    return { ok: true, name: account ? account.name : '本地皮肤', record };
+  });
 
   // ===== 游戏目录扫描 =====
   // （game:scanDirs / game:setDir / dialog:pick* 已在上面注册）
@@ -1435,9 +1532,18 @@ function registerIpc() {
 
   // ===== 服务端下载与一键开服 =====
   ipcMain.handle('server:versions', () => serverCore.listVersions());
-  ipcMain.handle('server:create', (e, options) => serverCore.create(options || {}));
+  ipcMain.handle('server:create', async (e, options) => {
+    const opts = options || {};
+    const result = await serverCore.create(opts);
+    if (opts.autoTunnel !== false) {
+      startServerTunnel(result.port);
+    }
+    return result;
+  });
+  ipcMain.handle('server:tunnel', () => serverTunnel);
   ipcMain.handle('server:stop', () => {
     serverCore.stop();
+    stopServerTunnel();
     return { ok: true };
   });
   ipcMain.handle('server:status', () => serverCore.getState());
@@ -1446,6 +1552,24 @@ function registerIpc() {
     fs.mkdirSync(dir, { recursive: true });
     shell.openPath(dir);
     return dir;
+  });
+
+  // ===== Oracle Cloud 自动开服 =====
+  ipcMain.handle('oci:getConfig', () => ociCore.getConfig());
+  ipcMain.handle('oci:saveConfig', (e, patch) => ociCore.saveConfig(patch || {}));
+  ipcMain.handle('oci:genKey', () => ociCore.generateKeyPair());
+  ipcMain.handle('oci:test', () => ociCore.test());
+  ipcMain.handle('oci:deploy', (e, options) => ociCore.deploy(options || {}));
+  ipcMain.handle('oci:cancel', () => ociCore.cancel());
+  ipcMain.handle('oci:status', () => ociCore.getState());
+  ipcMain.handle('oci:openConsole', (e, target) => {
+    const s = ociCore.getState();
+    const region = s.region || ociCore.getConfig().region;
+    const url = target === 'instance'
+      ? ociCore.consoleUrl(region, s.instanceId)
+      : ociCore.profileUrl();
+    shell.openExternal(url);
+    return url;
   });
 
   // ===== 通用下载（自定义文件 / 皮肤）=====
@@ -1725,31 +1849,87 @@ function registerIpc() {
   /** 取当前账号皮肤文件（用于本地裁出大头照 / 3D 模型） */
   ipcMain.handle('skin:currentFile', async () => {
     const account = accounts.getActiveAccount(userData());
-    if (!account) return null;
-    const skin = (account.skins || [])[0];
     const dir = skinCacheDir();
     fs.mkdirSync(dir, { recursive: true });
-    const cache = path.join(dir, (account.uuid || 'offline') + '.png');
-    if (skin && skin.url) {
+
+    // 离线账号：优先用户自己上传的本地皮肤
+    if (account && account.type === 'offline') {
+      const local = (account.skins || []).find((skin) => skin && skin.file && fs.existsSync(skin.file));
+      if (local) return { file: local.file, source: 'local', name: account.name };
+      // 没有上传过就拉一张默认皮肤，让 3D 预览有模型可显示
+      const safeName = String(account.name || 'steve').replace(/[^A-Za-z0-9_]/g, '_');
+      const cache = path.join(dir, 'offline-' + safeName + '.png');
       try {
         const stat = fs.existsSync(cache) ? fs.statSync(cache) : null;
-        if (!stat || Date.now() - stat.mtimeMs > 6 * 60 * 60 * 1000) {
-          const res = await fetch(skin.url);
-          if (res.ok) {
-            const buf = Buffer.from(await res.arrayBuffer());
-            fs.writeFileSync(cache, buf);
-          }
+        if (!stat || Date.now() - stat.mtimeMs > 24 * 60 * 60 * 1000) {
+          const res = await fetch('https://mc-heads.net/skin/' + encodeURIComponent(safeName));
+          if (res.ok) fs.writeFileSync(cache, Buffer.from(await res.arrayBuffer()));
         }
-        if (fs.existsSync(cache)) return { file: cache, source: 'mojang', name: account.name };
-      } catch (e) {
-        log('下载皮肤失败：' + e.message, 'warn');
+      } catch (err) {
+        log('读取默认皮肤失败：' + err.message, 'warn');
+      }
+      if (fs.existsSync(cache)) return { file: cache, source: 'default', name: account.name };
+    }
+
+    if (account) {
+      const skin = (account.skins || [])[0];
+      const cache = path.join(dir, (account.uuid || 'offline') + '.png');
+      if (skin && skin.file && fs.existsSync(skin.file)) {
+        return { file: skin.file, source: 'local', name: account.name };
+      }
+      if (skin && skin.url) {
+        try {
+          const stat = fs.existsSync(cache) ? fs.statSync(cache) : null;
+          if (!stat || Date.now() - stat.mtimeMs > 6 * 60 * 60 * 1000) {
+            const res = await fetch(skin.url);
+            if (res.ok) {
+              const buf = Buffer.from(await res.arrayBuffer());
+              fs.writeFileSync(cache, buf);
+            }
+          }
+          if (fs.existsSync(cache)) return { file: cache, source: 'mojang', name: account.name };
+        } catch (e) {
+          log('下载皮肤失败：' + e.message, 'warn');
+        }
       }
     }
+
     const history = skinStore.list(userData());
     if (history.length && fs.existsSync(history[0].file)) {
-      return { file: history[0].file, source: 'history', name: account.name };
+      return { file: history[0].file, source: 'history', name: account ? account.name : '本地皮肤' };
     }
     return null;
+  });
+
+  /** 当前正版账号使用中的披风，缓存到本地供 3D 模型贴图 */
+  ipcMain.handle('skin:currentCape', async () => {
+    let account = accounts.getActiveAccount(userData());
+    if (!account || account.type !== 'microsoft') return null;
+    let capes = [];
+    try {
+      account = await freshMicrosoftAccount();
+      capes = await withMsTokenRetry(account, (acc) => microsoft.listCapes(acc.accessToken));
+    } catch (err) {
+      capes = account.capes || [];
+    }
+    const active = capes.find((cape) => cape && (cape.state === 'ACTIVE' || cape.active));
+    if (!active || !active.url) return null;
+    const url = String(active.url).replace(/^http:\/\//i, 'https://');
+    const dir = path.join(skinCacheDir(), 'capes');
+    fs.mkdirSync(dir, { recursive: true });
+    const hash = crypto.createHash('md5').update(url).digest('hex').slice(0, 10);
+    const cache = path.join(dir, hash + '.png');
+    try {
+      const stat = fs.existsSync(cache) ? fs.statSync(cache) : null;
+      if (!stat || Date.now() - stat.mtimeMs > 6 * 60 * 60 * 1000) {
+        const res = await fetch(url);
+        if (res.ok) fs.writeFileSync(cache, Buffer.from(await res.arrayBuffer()));
+      }
+    } catch (err) {
+      log('下载披风贴图失败：' + err.message, 'warn');
+    }
+    if (!fs.existsSync(cache)) return null;
+    return { file: cache, url, alias: active.alias || active.id || '' };
   });
 
   // 系统信息（用于启动器账号登录时上报）
@@ -1775,8 +1955,17 @@ app.whenReady().then(() => {
   scaffolding.configure({ dir: path.join(userData(), 'EasyTier'), machineId: machineId() });
   scaffolding.onStatus((value) => send('online:scaffoldStatus', value));
   serverCore.configure({ dir: path.join(userData(), 'servers'), getSettings });
-  serverCore.onStatus((value) => send('server:status', value));
+  serverCore.onStatus((value) => {
+    send('server:status', value);
+    // 服务端停下后，自动创建的内网穿透也一起收掉
+    if (value && (value.status === 'stopped' || value.status === 'error' || value.status === 'idle')) {
+      stopServerTunnel();
+    }
+  });
   serverCore.onLog((value) => send('server:log', value));
+  ociCore.configure({ dir: userData() });
+  ociCore.onStatus((value) => send('oci:status', value));
+  ociCore.onLog((value) => send('oci:log', value));
   // B 站音频直链必须带 Referer，否则 403
   session.defaultSession.webRequest.onBeforeSendHeaders(
     { urls: ['*://*.bilivideo.com/*', '*://*.bilivideo.cn/*', '*://*.bilivideo.net/*', '*://*.hdslb.com/*'] },

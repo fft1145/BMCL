@@ -105,11 +105,7 @@
       av.onerror = () => { av.onerror = null; av.src = '../build/icon.png'; };
       av.src = 'https://mc-heads.net/avatar/' + encodeURIComponent(name || 'fft1145') + '/96';
     }
-    const body = $('#playerBody');
-    if (body) {
-      body.onerror = () => { body.onerror = null; };
-      body.src = 'https://mc-heads.net/body/' + encodeURIComponent(name || 'fft1145') + '/right';
-    }
+    if (window.PlayerPreview) window.PlayerPreview.refresh();
   }
 
   function syncVersionLabel() {
@@ -145,10 +141,18 @@
       const ok = cur && /^page-(util|manage|download|account|settings)$/.test(cur.id);
       if (!ok) switchPage('util');
       renderBmclDashboard();
+      if (window.PlayerPreview) window.PlayerPreview.refresh();
     } else {
       const cur = document.querySelector('.page.active');
       if (cur && /^page-(util|manage|account)$/.test(cur.id)) switchPage('launch');
     }
+  }
+
+  // ===== 液态玻璃开关 =====
+  function applyGlass(enabled) {
+    document.body.classList.toggle('lg-off', !enabled);
+    const sel = $('#setLiquidGlass');
+    if (sel) sel.value = enabled ? 'on' : 'off';
   }
 
   // BMCL 模式专属仪表盘
@@ -248,6 +252,7 @@
     $('#setCrashWatch').checked = Boolean(s.crashWatch);
     $('#setCheckDownloads').checked = Boolean(s.checkDownloads);
     applyTheme(s.uiTheme || 'pcl');
+    applyGlass(!s.liquidGlassOff);
     syncAccountCard();
     syncVersionLabel();
     if ($('#setLanguage')) $('#setLanguage').value = s.language || 'auto';
@@ -1097,6 +1102,14 @@
   async function uploadSkinFromTool() {
     const variant = $('#skinVariant') ? $('#skinVariant').value : 'classic';
     try {
+      const account = state.activeAccount;
+      if (account && account.type === 'offline') {
+        const result = await bmcl.uploadLocalSkin(variant);
+        if (!result) return;
+        toast('皮肤已保存到离线账号「' + result.name + '」', 'ok');
+        updateAvatar(result.name);
+        return;
+      }
       const result = await bmcl.uploadSkin(variant);
       if (!result) return;
       toast('皮肤已上传到正版账号「' + result.name + '」', 'ok');
@@ -1613,6 +1626,24 @@
     $('#btnServerStop').disabled = !(status === 'starting' || status === 'running');
   }
 
+  function renderServerTunnel(t) {
+    const code = $('#serverTunnelCode');
+    if (!code) return;
+    const status = (t && t.status) || 'idle';
+    code.value = (t && t.code) || '';
+    const hint = $('#serverTunnelHint');
+    if (!hint) return;
+    if (status === 'running') {
+      hint.textContent = '内网穿透已开启，房号发给朋友，在「联机 → 大厅」输入即可加入（PCL CE / HMCL / FCL 通用）';
+    } else if (status === 'preparing') {
+      hint.textContent = '正在创建内网穿透…首次使用会先下载组网内核';
+    } else if (status === 'error') {
+      hint.textContent = '内网穿透失败：' + ((t && t.message) || '网络不可用') + '，当前只能局域网联机';
+    } else {
+      hint.textContent = '开服后自动创建互通大厅，把房号发给朋友，在「联机 → 大厅」输入即可加入（PCL CE / HMCL / FCL 通用）';
+    }
+  }
+
   async function startServer() {
     const version = $('#serverVersion').value;
     if (!version) { toast('请先选择要开服的游戏版本', 'error'); return; }
@@ -1623,17 +1654,157 @@
     }
     const memory = Number($('#serverMemory').value.trim()) || 2048;
     $('#serverLog').textContent = '';
+    renderServerTunnel({ status: 'idle' });
     try {
       const result = await bmcl.serverCreate({
         version,
         port,
         memory,
-        onlineMode: $('#serverOnlineMode').value === 'on'
+        onlineMode: $('#serverOnlineMode').value === 'on',
+        autoTunnel: $('#serverAutoTunnel').value !== 'off'
       });
       const first = (result.addresses || [])[0];
       toast('服务器已启动' + (first ? '：' + first.address : ''), 'ok');
     } catch (err) {
       toast(err.message || '开服失败', 'error');
+    }
+  }
+
+  // ===== Oracle Cloud 自动开服 =====
+  let ociBusy = false;
+
+  function ociFormValues() {
+    return {
+      region: $('#ociRegion').value,
+      tenancy: $('#ociTenancy').value.trim(),
+      user: $('#ociUser').value.trim(),
+      fingerprint: $('#ociFingerprint').value.trim()
+    };
+  }
+
+  async function saveOciForm() {
+    const result = await bmcl.ociSaveConfig(ociFormValues());
+    state.oci = result;
+    return result;
+  }
+
+  async function loadOciConfig() {
+    const sel = $('#ociRegion');
+    if (!sel) return;
+    try {
+      const cfg = await bmcl.ociGetConfig();
+      state.oci = cfg;
+      sel.innerHTML = '';
+      (cfg.regions || []).forEach((item) => {
+        const opt = document.createElement('option');
+        opt.value = item.id;
+        opt.textContent = item.name + '（' + item.id + '）';
+        sel.appendChild(opt);
+      });
+      const current = cfg.region || 'ap-osaka-1';
+      if (!Array.from(sel.options).some((opt) => opt.value === current)) {
+        const opt = document.createElement('option');
+        opt.value = current;
+        opt.textContent = current;
+        sel.appendChild(opt);
+      }
+      sel.value = current;
+      $('#ociTenancy').value = cfg.tenancy || '';
+      $('#ociUser').value = cfg.user || '';
+      $('#ociFingerprint').value = cfg.fingerprint || '';
+      $('#ociPublicKey').value = cfg.publicKey || '';
+    } catch { /* 首次读取失败时不打扰用户 */ }
+  }
+
+  function appendOciLog(entry) {
+    const box = $('#ociLog');
+    if (!box || !entry || !entry.line) return;
+    box.textContent += entry.line + '\n';
+    if (box.textContent.length > 120000) box.textContent = box.textContent.slice(-90000);
+    box.scrollTop = box.scrollHeight;
+  }
+
+  function renderOciStatus(s) {
+    const v = s || {};
+    const status = v.status || 'idle';
+    const labels = {
+      idle: '',
+      preparing: '准备中',
+      network: '配置网络',
+      image: '选择镜像',
+      instance: '创建实例',
+      waiting: '等待实例启动',
+      booting: '安装并启动服务端',
+      ready: '已开服',
+      error: '部署失败',
+      cancelled: '已取消'
+    };
+    ociBusy = ['preparing', 'network', 'image', 'instance', 'waiting', 'booting'].includes(status);
+    const text = $('#ociStatusText');
+    if (text) {
+      if (status === 'idle') {
+        text.textContent = '免费云服务器 · 关掉电脑也在线';
+      } else {
+        let line = labels[status] || status;
+        if (ociBusy && v.progress) line += ' ' + v.progress + '%';
+        if (v.message) line += ' · ' + v.message;
+        text.textContent = line;
+      }
+    }
+    const deployBtn = $('#btnOciDeploy');
+    if (deployBtn) deployBtn.disabled = ociBusy;
+    const cancelBtn = $('#btnOciCancel');
+    if (cancelBtn) cancelBtn.disabled = !ociBusy;
+    const box = $('#ociResult');
+    if (box) {
+      if (v.address) {
+        $('#ociAddress').value = v.address;
+        box.classList.remove('hidden');
+      } else if (status === 'idle' || status === 'cancelled') {
+        box.classList.add('hidden');
+      }
+    }
+  }
+
+  async function testOci() {
+    const btn = $('#btnOciTest');
+    if (btn.disabled) return;
+    btn.disabled = true;
+    $('#ociLog').textContent = '';
+    try {
+      await saveOciForm();
+      const result = await bmcl.ociTest();
+      toast('连接成功：' + result.region, 'ok');
+    } catch (err) {
+      toast(err.message || '连接 Oracle 失败', 'error');
+    } finally {
+      btn.disabled = false;
+    }
+  }
+
+  async function deployOci() {
+    if (ociBusy) return;
+    const version = $('#serverVersion').value;
+    if (!version) { toast('请先选择要开服的游戏版本', 'error'); return; }
+    const port = Number($('#serverPort').value.trim());
+    if (!Number.isInteger(port) || port < 1 || port > 65535) {
+      toast('端口必须是 1-65535 之间的整数', 'error');
+      return;
+    }
+    const gb = Math.min(10, Math.max(1, Number($('#ociMemory').value.trim()) || 8));
+    $('#ociMemory').value = String(gb);
+    $('#ociLog').textContent = '';
+    try {
+      await saveOciForm();
+      const result = await bmcl.ociDeploy({
+        version,
+        port,
+        memory: gb * 1024,
+        onlineMode: $('#serverOnlineMode').value === 'on'
+      });
+      if (result && result.address) toast('云服务器已开服：' + result.address, 'ok');
+    } catch (err) {
+      toast(err.message || '部署失败', 'error');
     }
   }
 
@@ -1741,6 +1912,27 @@
     $('#btnClearLog2').addEventListener('click', () => { $('#gameLog2').textContent = ''; });
     $('#btnCloseCrash').addEventListener('click', () => { $('#crashBox').hidden = true; });
     $('#btnNoticeClose').addEventListener('click', () => { $('#noticeCard').classList.add('hidden'); });
+
+    // 历史公告
+    const historyBtn = $('#btnNoticeHistory');
+    if (historyBtn) historyBtn.addEventListener('click', openNoticeHistory);
+    document.querySelectorAll('.ann-history-btn').forEach((btn) => {
+      btn.addEventListener('click', openNoticeHistory);
+    });
+    const historyModal = $('#annHistoryModal');
+    if (historyModal) {
+      historyModal.addEventListener('click', (e) => {
+        if (e.target === historyModal) historyModal.classList.add('hidden');
+      });
+    }
+    if ($('#annHistoryClose')) {
+      $('#annHistoryClose').addEventListener('click', () => $('#annHistoryModal').classList.add('hidden'));
+    }
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape' && historyModal && !historyModal.classList.contains('hidden')) {
+        historyModal.classList.add('hidden');
+      }
+    });
 
     // 下载页
     $('#btnRefreshVersions').addEventListener('click', loadRemoteVersions);
@@ -1865,6 +2057,15 @@
         } catch (e) { /* ignore */ }
       });
     });
+    if ($('#setLiquidGlass')) {
+      $('#setLiquidGlass').addEventListener('change', async (e) => {
+        const off = e.target.value === 'off';
+        applyGlass(!off);
+        try {
+          state.settings = await bmcl.saveSettings(Object.assign({}, state.settings, { liquidGlassOff: off }));
+        } catch (_) { /* 忽略保存失败 */ }
+      });
+    }
 
     // 实例级设置
     if ($('#setInstance')) {
@@ -1924,10 +2125,34 @@
       $('#accountPanel').classList.remove('hidden');
       $('#newAccountName').focus();
     });
-    $('#btnSkin').addEventListener('click', () => {
-      switchPage('tools');
-      switchSub('tools', 'toolbox');
-      setTimeout(() => $('#skinPlayer').focus(), 200);
+    $('#btnSkin').addEventListener('click', async () => {
+      const account = state.activeAccount;
+      if (!account) {
+        $('#accountPanel').classList.remove('hidden');
+        toast('请先添加离线账号或登录正版账号', 'warn');
+        return;
+      }
+      if (account.type === 'microsoft') {
+        switchPage('fx');
+        if (window.bmclOpenFxTab) window.bmclOpenFxTab('skin');
+        return;
+      }
+      if (account.type === 'offline') {
+        try {
+          const result = await bmcl.uploadLocalSkin('classic');
+          if (!result) return;
+          toast('皮肤已保存到离线账号「' + result.name + '」', 'ok');
+          updateAvatar(result.name);
+        } catch (err) {
+          toast('上传皮肤失败：' + err.message, 'error');
+        }
+        return;
+      }
+      // 第三方账号：皮肤与披风由认证服务器管理，直接打开对应网站
+      const raw = account.server || account.authServer || account.website || 'https://littleskin.cn';
+      let site = raw;
+      try { site = new URL(raw).origin; } catch (_) { /* 保留原始地址 */ }
+      bmcl.openExternal(site);
     });
     $('#btnUploadSkin').addEventListener('click', uploadSkinFromTool);
     $('#btnResetSkin').addEventListener('click', resetSkinFromTool);
@@ -1995,6 +2220,70 @@
     });
     $('#btnServerOpenDir').addEventListener('click', () => {
       bmcl.serverOpenDir().catch((err) => toast(err.message, 'error'));
+    });
+    $('#btnCopyTunnelCode').addEventListener('click', async () => {
+      const code = $('#serverTunnelCode').value.trim();
+      if (!code) { toast('还没有房号，开服后会自动生成', 'error'); return; }
+      try {
+        await navigator.clipboard.writeText(code);
+        toast('房号已复制', 'ok');
+      } catch {
+        toast('复制失败，请手动选中房号', 'error');
+      }
+    });
+
+    // Oracle Cloud 自动开服
+    $('#btnOciGenKey').addEventListener('click', async () => {
+      if ($('#ociPublicKey').value.trim() &&
+        !window.confirm('重新生成会替换现有密钥，之前添加到 Oracle 的公钥将失效。确定继续吗？')) return;
+      try {
+        const result = await bmcl.ociGenKey();
+        $('#ociPublicKey').value = result.publicKey;
+        $('#ociFingerprint').value = result.fingerprint;
+        toast('密钥已生成，指纹已自动填入', 'ok');
+      } catch (err) {
+        toast(err.message || '生成密钥失败', 'error');
+      }
+    });
+    $('#btnOciCopyKey').addEventListener('click', async () => {
+      const key = $('#ociPublicKey').value.trim();
+      if (!key) { toast('请先点击「生成密钥」', 'error'); return; }
+      try {
+        await navigator.clipboard.writeText(key);
+        toast('公钥已复制', 'ok');
+      } catch {
+        toast('复制失败，请手动选中复制', 'error');
+      }
+    });
+    $('#btnOciConsole').addEventListener('click', () => {
+      bmcl.ociOpenConsole('profile').catch((err) => toast(err.message, 'error'));
+    });
+    $('#btnOciViewInstance').addEventListener('click', () => {
+      bmcl.ociOpenConsole('instance').catch((err) => toast(err.message, 'error'));
+    });
+    $('#btnOciTest').addEventListener('click', testOci);
+    $('#btnOciDeploy').addEventListener('click', deployOci);
+    $('#btnOciCancel').addEventListener('click', async () => {
+      try {
+        await bmcl.ociCancel();
+        toast('正在取消部署…', 'ok');
+      } catch (err) {
+        toast(err.message, 'error');
+      }
+    });
+    $('#btnOciCopyAddress').addEventListener('click', async () => {
+      const address = $('#ociAddress').value.trim();
+      if (!address) { toast('还没有公网地址', 'error'); return; }
+      try {
+        await navigator.clipboard.writeText(address);
+        toast('公网地址已复制', 'ok');
+      } catch {
+        toast('复制失败，请手动选中地址', 'error');
+      }
+    });
+    ['#ociRegion', '#ociTenancy', '#ociUser', '#ociFingerprint'].forEach((sel) => {
+      const el = $(sel);
+      if (el) el.addEventListener('change', () => { saveOciForm().catch(() => {}); });
     });
 
     // 百宝箱
@@ -2069,17 +2358,31 @@
     bmcl.onlineScaffoldStatus().then(renderScaffoldStatus).catch(() => {});
     bmcl.onServerStatus((s) => renderServerStatus(s));
     bmcl.onServerLog((entry) => appendServerLog(entry));
+    bmcl.onServerTunnel((t) => renderServerTunnel(t));
     bmcl.serverStatus().then(renderServerStatus).catch(() => {});
+    bmcl.serverTunnel().then(renderServerTunnel).catch(() => {});
+    bmcl.onOciStatus((s) => renderOciStatus(s));
+    bmcl.onOciLog((entry) => appendOciLog(entry));
+    bmcl.ociStatus().then(renderOciStatus).catch(() => {});
+    loadOciConfig();
     loadServerVersions();
   }
 
-  /** 管理员下发公告：读取 notices.json，展示最新一条未被关闭的公告。 */
+  /** 管理员下发公告：展示最新一条未读公告，全部公告可在「历史公告」里回看。 */
   async function loadAnnouncements() {
     const cards = document.querySelectorAll('.ann-card');
     if (!cards.length || !bmcl || !bmcl.getNotices) return;
-    let res = null;
-    try { res = await bmcl.getNotices(); } catch (_) { return; }
-    const notices = (res && res.notices) || [];
+    let notices = [];
+    try {
+      const res = await bmcl.getNotices();
+      notices = (res && res.notices) || [];
+      if (notices.length) {
+        try { localStorage.setItem('bmcl.notices.cache', JSON.stringify(notices)); } catch (_) { /* 忽略 */ }
+      }
+    } catch (_) {
+      try { notices = JSON.parse(localStorage.getItem('bmcl.notices.cache') || '[]'); } catch (_) { notices = []; }
+    }
+    if (!notices.length) return;
     const visible = notices.filter((n) => n && n.id && !localStorage.getItem('bmcl.notice.' + n.id));
     if (!visible.length) return;
     const n = visible[0];
@@ -2109,6 +2412,30 @@
       };
       card.classList.remove('hidden');
     });
+  }
+
+  /** 历史公告：优先用本次拉取结果，离线时用上次缓存 */
+  function openNoticeHistory() {
+    const modal = $('#annHistoryModal');
+    const list = $('#annHistoryList');
+    if (!modal || !list) return;
+    let notices = [];
+    try { notices = JSON.parse(localStorage.getItem('bmcl.notices.cache') || '[]'); } catch (_) { notices = []; }
+    if (!Array.isArray(notices) || !notices.length) {
+      list.innerHTML = '<p class="ann-history-empty">还没有历史公告。</p>';
+    } else {
+      list.innerHTML = notices.map((n) => {
+        const body = esc(n.body || '').replace(/\r?\n/g, '<br>');
+        const link = /^https?:\/\//i.test(n.url || '')
+          ? '<a href="' + esc(n.url) + '" target="_blank" rel="noopener">查看详情 →</a>'
+          : '';
+        return '<article class="ann-history-item">' +
+          '<h3>' + esc(n.title || '公告') + '</h3>' +
+          (n.date ? '<time>' + esc(n.date) + '</time>' : '') +
+          '<p>' + body + '</p>' + link + '</article>';
+      }).join('');
+    }
+    modal.classList.remove('hidden');
   }
 
   async function boot() {
