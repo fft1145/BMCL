@@ -23,7 +23,7 @@
 
 [Report an Issue](https://github.com/fft1145/BMCL/issues/new/choose) |
 [Release Notes](https://github.com/fft1145/BMCL/releases) |
-[Notices](https://bmcl26.netlify.app/notices.json)
+[Notices](https://fgame.traesite.cn)
 
 </div>
 
