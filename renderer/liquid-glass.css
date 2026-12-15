@@ -16,6 +16,8 @@
   --lg-rim-c:rgba(255,236,214,.55);
   --lg-inner:rgba(120,180,255,.20);
   --lg-shadow:rgba(11,91,203,.42);
+  --lg-band-fringe:rgba(96,164,255,.34);
+  --lg-band-core:rgba(255,255,255,.96);
 }
 
 body.theme-bmcl{
@@ -29,6 +31,8 @@ body.theme-bmcl{
   --lg-rim-c:rgba(214,255,190,.22);
   --lg-inner:rgba(140,220,104,.16);
   --lg-shadow:rgba(0,0,0,.86);
+  --lg-band-fringe:rgba(190,255,160,.20);
+  --lg-band-core:rgba(255,255,255,.38);
 }
 
 :is(.card,.notice-card,.fx-card,.version-group,.dash-card,.ac-card,.hm-card,
@@ -81,9 +85,18 @@ body:not(.lg-off) :is(.card,.notice-card,.fx-card,.version-group,.dash-card,.ac-
   .fx-history-card,.theme-card,.mg-pack-card,.account-panel,.mod-item,
   .reco-item,.quick-item,.bmcl-quick-item,.version-item,.ap-item):hover{
   background:
-    radial-gradient(200px circle at var(--lg-x) var(--lg-y),
+    linear-gradient(115deg,
+      rgba(255,255,255,0) 40%,
+      var(--lg-band-fringe) 46.5%,
+      var(--lg-band-core) 50%,
+      var(--lg-band-fringe) 53.5%,
+      rgba(255,255,255,0) 60%),
+    radial-gradient(190px circle at var(--lg-x) var(--lg-y),
       rgba(255,255,255,.34), rgba(255,255,255,0) 72%),
     linear-gradient(135deg,var(--lg-fill-a),var(--lg-fill-b)) !important;
+  background-size:220% 220%,100% 100%,100% 100%;
+  background-position:var(--lg-x) var(--lg-y),0 0,0 0;
+  background-repeat:no-repeat;
   border-color:var(--lg-edge) !important;
   -webkit-backdrop-filter:blur(18px) saturate(185%) brightness(1.04);
   backdrop-filter:blur(18px) saturate(185%) brightness(1.04);
@@ -92,7 +105,7 @@ body:not(.lg-off) :is(.card,.notice-card,.fx-card,.version-group,.dash-card,.ac-
     inset 0 1px 0 var(--lg-rim-a),
     inset 0 -1px 0 rgba(0,0,0,.05),
     inset 0 0 16px var(--lg-inner);
-  transition:background .18s ease,border-color .18s ease,box-shadow .18s ease;
+  transition:background .18s ease,background-position .09s linear,border-color .18s ease,box-shadow .18s ease;
 }
 
 /* 对话框常驻玻璃，不需要悬停 */
