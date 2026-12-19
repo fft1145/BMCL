@@ -130,6 +130,26 @@
     return new Float32Array(verts);
   }
 
+  // ---------- 披风：单片平面 ----------
+  // 披风是 64x32 贴图左上角 10x16 的区域，直接按整块采样；
+  // 上端挂在肩部，下端向外倾，和身体留出一道缝，避免和外套面共面闪烁。
+  function capePlane() {
+    const S = 64, SH = 32;
+    const u0 = 0, u1 = 10 / S;
+    const v0 = 0, v1 = 16 / SH;
+    const top = 24, bottom = 8, half = 5;
+    const zTop = -3.6, zBot = -4.8;
+    // 从背后看：u0 在 +x 一侧，和方块背面 UV 约定一致
+    const A = [half, top, zTop, u0, v0];
+    const B = [-half, top, zTop, u1, v0];
+    const C = [-half, bottom, zBot, u1, v1];
+    const D = [half, bottom, zBot, u0, v1];
+    return new Float32Array([
+      ...A, ...B, ...C,
+      ...A, ...C, ...D
+    ]);
+  }
+
   function buildModel() {
     // 单位：像素 / 16，脚底 y=0
     // 先画基础层，再画外层（帽子、外套、袖子、裤腿），和 LittleSkin 一致
@@ -147,16 +167,18 @@
       { name: 'pantsR', w: 4, h: 12, d: 4, x: -2, y: 6, z: 0, uv: [0, 32], pad: 0.5 },
       { name: 'pantsL', w: 4, h: 12, d: 4, x: 2, y: 6, z: 0, uv: [0, 48], pad: 0.5 }
     ];
-    parts.push({
-      name: 'cape', w: 10, h: 16, d: 1, x: 0, y: 16, z: -2.9,
-      uv: [0, 0], texH: 32, cape: true
+    parts.push({ name: 'cape', capePlane: true });
+    return parts.map((p) => {
+      if (p.capePlane) {
+        return { name: 'cape', cape: true, faces: 1, x: 0, y: 0, z: 0, data: capePlane() };
+      }
+      return {
+        name: p.name,
+        cape: Boolean(p.cape),
+        x: p.x, y: p.y, z: p.z,
+        data: box(p.w, p.h, p.d, p.uv[0], p.uv[1], p.pad, p.texH)
+      };
     });
-    return parts.map((p) => ({
-      name: p.name,
-      cape: Boolean(p.cape),
-      x: p.x, y: p.y, z: p.z,
-      data: box(p.w, p.h, p.d, p.uv[0], p.uv[1], p.pad, p.texH)
-    }));
   }
 
   class SkinViewer {
@@ -378,9 +400,10 @@
         multiply(this.partMat, this.tmpC, this.partMat);
 
         gl.uniformMatrix4fv(this.uModel, false, this.partMat);
-        // 六个面分别上色（每面 6 个顶点）
-        for (let f = 0; f < 6; f++) {
-          gl.uniform1f(this.uShade, shades[f]);
+        // 六个面分别上色（每面 6 个顶点）；披风是单片，用固定亮度
+        const faceCount = part.faces || 6;
+        for (let f = 0; f < faceCount; f++) {
+          gl.uniform1f(this.uShade, faceCount === 1 ? 0.94 : shades[f]);
           gl.drawArrays(gl.TRIANGLES, f * 6, 6);
         }
       });

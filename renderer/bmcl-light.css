@@ -1,0 +1,368 @@
+/* ============================================================
+   BMCL · 白色现代化主题（body.theme-bmcl.bmcl-light）
+   在 BMCL 结构上换成白色玻璃表面 + 石墨文字 + BMCL 绿强调。
+   所有规则都挂在 bmcl-light 上，暗色主题完全不受影响。
+   ============================================================ */
+
+body.theme-bmcl.bmcl-light{
+  color-scheme:light;
+  --bg:#f2f4f7;
+  --bg-deep:#ffffff;
+  --side:#ffffff;
+  --card:#ffffff;
+  --card-2:#f6f8fa;
+  --line:#e3e8ee;
+  --line-soft:#eef1f5;
+
+  --text:#1b2430;
+  --muted:#6b7684;
+  --blue:#2f9e44;
+  --blue-strong:#268034;
+  --blue-text:#2f9e44;
+  --blue-soft:#eaf7ec;
+  --green:#2f9e44;
+  --green-hover:#268034;
+  --green-hi:#3fb457;
+  --green-soft:#eaf7ec;
+  --danger:#d9363e;
+  --warn:#b7791f;
+  --radius:10px;
+
+  background:
+    radial-gradient(900px 460px at 12% -8%,rgba(47,158,68,.10),rgba(255,255,255,0) 60%),
+    radial-gradient(700px 380px at 96% 4%,rgba(72,144,245,.08),rgba(255,255,255,0) 62%),
+    var(--bg);
+  color:var(--text);
+
+  /* 白色主题下的液态玻璃：绿色棱边 + 绿色光斑，才在浅底上看得见 */
+  --lg-fill-a:rgba(255,255,255,.9);
+  --lg-fill-b:rgba(240,249,243,.84);
+  --lg-edge:rgba(47,158,68,.5);
+  --lg-rim-a:rgba(255,255,255,1);
+  --lg-rim-b:rgba(47,158,68,.74);
+  --lg-rim-c:rgba(150,215,165,.5);
+  --lg-inner:rgba(47,158,68,.16);
+  --lg-shadow:rgba(24,60,32,.34);
+  --lg-band-fringe:rgba(47,158,68,.24);
+  --lg-band-core:rgba(255,255,255,.98);
+  --lg-hot:rgba(47,158,68,.26);
+}
+
+/* ---------- 滚动条 ---------- */
+body.bmcl-light ::-webkit-scrollbar-track{background:#eef1f5}
+body.bmcl-light ::-webkit-scrollbar-thumb{background:#cfd6de;border:2px solid #eef1f5}
+body.bmcl-light ::-webkit-scrollbar-thumb:hover{background:#b6c0cb}
+
+/* ---------- 标题栏 / 侧边导航 ---------- */
+body.bmcl-light .titlebar{
+  background:rgba(255,255,255,.86);
+  border-bottom:1px solid var(--line);
+  color:var(--text);
+  box-shadow:0 1px 0 rgba(20,32,48,.03),0 8px 24px -22px rgba(20,32,48,.5);
+  -webkit-backdrop-filter:blur(14px) saturate(160%);
+  backdrop-filter:blur(14px) saturate(160%);
+}
+body.bmcl-light .pcl-logo{fill:#25313f}
+body.bmcl-light .tb-name{color:#1b2430}
+body.bmcl-light .tb-ce{background:var(--green);color:#fff}
+body.bmcl-light .tb-nav{background:#ffffff;border-right:1px solid var(--line)}
+body.bmcl-light .nav-btn{color:#5b6673}
+body.bmcl-light .nav-btn:hover{background:#f1f5f8;color:#16202b}
+body.bmcl-light .nav-btn.active{background:var(--green);color:#fff;box-shadow:0 6px 16px -10px rgba(47,158,68,.9)}
+body.bmcl-light .nav-btn.active:hover{background:var(--green-hover);color:#fff}
+body.bmcl-light .win-btn{color:#5b6673}
+body.bmcl-light .win-btn:hover{background:#eef2f6}
+body.bmcl-light .win-close:hover{background:#e5484d;color:#fff}
+body.bmcl-light .tb-account{background:#f2f6f9;border-color:#e0e6ec}
+body.bmcl-light .tba-avatar{background:#e6ecf2}
+body.bmcl-light .tba-name{color:#1b2430}
+body.bmcl-light .tb-account.offline{background:#f4f6f8;border-color:#e6eaee}
+body.bmcl-light .tb-account.offline .tba-name{color:#8a94a0}
+
+/* ---------- 通用卡片 / 文本 ---------- */
+body.bmcl-light .card,
+body.bmcl-light .dash-card,
+body.bmcl-light .hm-card,
+body.bmcl-light .ut-list-card,
+body.bmcl-light .mg-pack-card,
+body.bmcl-light .theme-card,
+body.bmcl-light .fx-card{
+  background:#fff;
+  border-color:var(--line);
+  border-radius:12px;
+  box-shadow:0 1px 2px rgba(20,32,48,.04),0 10px 26px -24px rgba(20,32,48,.5);
+}
+body.bmcl-light .card-head h2,
+body.bmcl-light .dash-head,
+body.bmcl-light .bmcl-quick-title,
+body.bmcl-light .dl-section-title,
+body.bmcl-light .set-group,
+body.bmcl-light .mg-pack-title,
+body.bmcl-light .fx-card-title{color:#1b2430}
+body.bmcl-light .hint,
+body.bmcl-light .about,
+body.bmcl-light .empty,
+body.bmcl-light .tip,
+body.bmcl-light .stat-sub,
+body.bmcl-light .v-meta,
+body.bmcl-light .reco-meta,
+body.bmcl-light .sav-meta,
+body.bmcl-light .hm-tip,
+body.bmcl-light .ut-count{color:var(--muted)}
+body.bmcl-light .switch,
+body.bmcl-light .option-row,
+body.bmcl-light .field label{color:#2c3743}
+
+/* ---------- 表单 ---------- */
+body.bmcl-light .input,
+body.bmcl-light .field input,
+body.bmcl-light .field select,
+body.bmcl-light .option-row select,
+body.bmcl-light .option-row input,
+body.bmcl-light #setInstance{
+  background:#f7f9fb;border-color:#dfe5ec;color:#1b2430;border-radius:8px;
+}
+body.bmcl-light #setInstance{background:#fff}
+body.bmcl-light .ac-title{color:#1b2430}
+body.bmcl-light .ac-head-hint{color:#6b7684}
+body.bmcl-light .input::placeholder{color:#9aa4b0}
+body.bmcl-light .field input:focus,
+body.bmcl-light .input:focus,
+body.bmcl-light .option-row select:focus,
+body.bmcl-light .option-row input:focus{
+  background:#fff;border-color:var(--green);box-shadow:0 0 0 3px rgba(47,158,68,.14);
+}
+body.bmcl-light .btn{background:#f3f6f9;border-color:#e0e6ec;color:#2b3644;border-radius:8px}
+body.bmcl-light .btn:hover{background:#e9eef3;border-color:#cfd8e2;color:#16202b}
+body.bmcl-light .btn-primary{background:var(--green);border-color:var(--green);color:#fff;box-shadow:0 6px 16px -12px rgba(47,158,68,.9)}
+body.bmcl-light .btn-primary:hover{background:var(--green-hover);border-color:var(--green-hover)}
+body.bmcl-light .btn-danger{background:#fff0f0;border-color:#f2c9cb;color:#c62f36}
+body.bmcl-light .btn-danger:hover{background:#ffe4e4;border-color:#e8a3a6}
+body.bmcl-light .tag{background:#f1f4f8;border-color:#e2e8ee;color:#5b6673}
+body.bmcl-light .toast{background:#fff;border-color:var(--line);color:#1b2430;box-shadow:0 12px 30px -18px rgba(20,32,48,.6)}
+
+/* ---------- 公告卡 ---------- */
+body.bmcl-light .notice-card,
+body.bmcl-light .ann-card{
+  background:linear-gradient(120deg,#f3fbf1 0%,#fbfef9 70%,#ffffff 100%)!important;
+  border-color:#d9ecd6!important;
+  border-left:3px solid var(--green)!important;
+}
+body.bmcl-light .notice-title{color:#268034}
+body.bmcl-light .notice-card p,
+body.bmcl-light .ann-body p{color:#3f5145}
+body.bmcl-light .notice-foot{color:#6d8a63}
+body.bmcl-light .ann-foot{color:#7d8a75}
+body.bmcl-light .ann-tag,
+body.bmcl-light .ann-link{color:var(--green)}
+
+/* ---------- 左栏实用功能 ---------- */
+body.bmcl-light .util{border-top-color:var(--line)}
+body.bmcl-light .util-title{color:#38434f}
+body.bmcl-light .util-live{color:var(--green)}
+body.bmcl-light .util-live i{background:var(--green);box-shadow:0 0 6px rgba(47,158,68,.6)}
+body.bmcl-light .utab{background:#f4f7fa;border-color:#e2e8ee;color:#5b6673}
+body.bmcl-light .utab:hover{border-color:#cdd6e0;color:#1b2430}
+body.bmcl-light .utab.on{background:var(--green);border-color:var(--green);color:#fff}
+body.bmcl-light .reco-item:hover{background:#f2f6f9}
+body.bmcl-light .reco-rank{color:#8a94a0}
+body.bmcl-light .reco-rank.top{color:var(--green)}
+body.bmcl-light .reco-name{color:#1b2430}
+body.bmcl-light .reco-num{color:var(--green)}
+body.bmcl-light .util-links{border-top-color:var(--line)}
+body.bmcl-light .ulink{color:#38434f}
+body.bmcl-light .ulink:hover{background:#f2f6f9;color:#101821}
+body.bmcl-light .ulink svg{stroke:var(--green)}
+body.bmcl-light .ulink .cnt{color:#8a94a0}
+
+/* ---------- 实用页 ---------- */
+body.bmcl-light .ut-tabs{background:#f4f7fa;border-color:#e2e8ee}
+body.bmcl-light .ut-tab{color:#5b6673}
+body.bmcl-light .ut-tab:hover{background:#eaeff4;color:#1b2430}
+body.bmcl-light .ut-tab.on{background:var(--green);color:#fff;box-shadow:0 6px 16px -12px rgba(47,158,68,.9)}
+body.bmcl-light .hm-card{background:#fff}
+body.bmcl-light .hm-stage{
+  background:
+    radial-gradient(460px 300px at 50% 38%,#eef7f0 0%,#f7fafc 62%,#f2f5f8 100%);
+}
+body.bmcl-light .hm-foot{border-top-color:var(--line);background:#fbfcfe}
+body.bmcl-light .hm-player{color:#1b2430}
+body.bmcl-light .hm-caption{background:rgba(255,255,255,.86);border-color:#e2e8ee;color:#5b6673}
+body.bmcl-light .hm-pixel{color:#9aa4b0;border-color:#dfe5ec;background:#f4f7fa}
+body.bmcl-light .hm-empty p{color:#5b6673}
+body.bmcl-light .hm-empty span{color:#9aa4b0}
+body.bmcl-light .ut-list-head{background:#fbfcfe;border-bottom-color:var(--line);color:#8a94a0}
+body.bmcl-light .ut-row{border-bottom-color:var(--line-soft);color:#2c3743}
+body.bmcl-light .ut-row:hover{background:#f6f9fb}
+body.bmcl-light .ut-pager{background:#fbfcfe;border-top-color:var(--line);color:#8a94a0}
+body.bmcl-light .ut-pg{background:#fff;border-color:#e2e8ee;color:#5b6673}
+body.bmcl-light .ut-pg:hover{background:#eff3f7}
+body.bmcl-light .ut-empty-row{color:#8a94a0}
+
+/* ---------- 管理页 ---------- */
+body.bmcl-light .mg-side{background:#fbfcfe;border-right-color:var(--line)}
+body.bmcl-light .mg-tabs{background:#f4f7fa;border-color:#e2e8ee}
+body.bmcl-light .mg-tab{color:#5b6673}
+body.bmcl-light .mg-tab.on{background:var(--green);color:#fff}
+body.bmcl-light .mg-row{background:#fff;border-color:var(--line);color:#2c3743}
+body.bmcl-light .mg-row:hover{background:#f6f9fb;border-color:#d7dee6}
+body.bmcl-light .mg-row.on{background:#eef8f0;border-color:var(--green)}
+body.bmcl-light .mg-chip{background:#eef8f0;border-color:#cfe9d3;color:#268034}
+body.bmcl-light .mg-chip.dim{background:#f1f4f8;border-color:#e2e8ee;color:#8a94a0}
+body.bmcl-light .mg-row-name,
+body.bmcl-light #mgTitle,
+body.bmcl-light .ut-row .r-name,
+body.bmcl-light .mg-side-head span{color:#1b2430}
+body.bmcl-light .mg-row.on .mg-row-name{color:#1f6b2c}
+body.bmcl-light .mg-del{background:#f1f4f8;border-color:#e2e8ee;color:#4a5563}
+body.bmcl-light .mg-del:hover{background:#ffecec;border-color:#f2c9cb;color:#c62f36}
+body.bmcl-light .mg-mini{background:#f4f7fa;border-color:#e2e8ee;color:#5b6673}
+body.bmcl-light .mg-mini:hover{color:#1b2430;border-color:#cdd6e0}
+body.bmcl-light #mgSub{color:#8a94a0}
+body.bmcl-light .mg-side-head{color:#38434f}
+
+/* ---------- 版本列表 / 下载 ---------- */
+body.bmcl-light .version-item{border-bottom-color:var(--line-soft)}
+body.bmcl-light .version-item:hover{background:#f6f9fb}
+body.bmcl-light .version-item.selected{background:#eef8f0;border-left-color:var(--green)}
+body.bmcl-light .v-id{color:#1b2430}
+body.bmcl-light .v-type{background:#eef8f0;border-color:#cfe9d3;color:#268034}
+body.bmcl-light .v-type.snapshot{background:#f1f4f8;border-color:#e2e8ee;color:#6b7684}
+body.bmcl-light .v-type.old{background:#fdf6e6;border-color:#f0e0b8;color:#9a6b12}
+body.bmcl-light .progress{background:#f1f4f8;border-color:var(--line)}
+body.bmcl-light .bar{background:#e6ebf1}
+body.bmcl-light .bar i{background:linear-gradient(90deg,var(--green),#6fce7d)}
+body.bmcl-light .log{background:#fbfcfe;border-color:var(--line);color:#3b4653}
+body.bmcl-light .dl-bmcl-top{background:#fff;border-bottom-color:var(--line)}
+body.bmcl-light .dl-bmcl-tab{background:#f4f7fa;border-color:#e2e8ee;color:#5b6673}
+body.bmcl-light .dl-bmcl-tab.on{background:var(--green);border-color:var(--green);color:#fff}
+body.bmcl-light .dl-mini{background:#f4f7fa;border-color:#e2e8ee;color:#5b6673}
+body.bmcl-light .dl-mini:hover{color:#1b2430;border-color:#cdd6e0}
+body.bmcl-light .dl-cat{color:#4a5563}
+body.bmcl-light .dl-cat:hover{background:#f2f6f9}
+body.bmcl-light .dl-cat.active{background:#eef8f0;color:#268034}
+body.bmcl-light .dl-bmcl-empty{color:#8a94a0}
+body.bmcl-light .dl-bmcl-empty p{color:#38434f}
+body.bmcl-light .dl-bmcl-empty span{color:#8a94a0}
+body.bmcl-light .dl-empty-art{
+  background:
+    linear-gradient(135deg,rgba(47,158,68,.18),rgba(47,158,68,.02)),
+    repeating-linear-gradient(0deg,#e8eef4 0 8px,#f2f6f9 8px 16px);
+  border-color:#d9e4ee;box-shadow:0 10px 30px -18px rgba(20,32,48,.45);
+}
+
+/* ---------- 设置页 ---------- */
+body.bmcl-light .set-cats,
+body.bmcl-light .set-side{background:#fff;border-color:var(--line)}
+body.bmcl-light .set-cat{color:#5b6673}
+body.bmcl-light .set-cat:hover{background:#f2f6f9}
+body.bmcl-light .set-cat.active{background:#eef8f0;color:#268034}
+body.bmcl-light .set-main{background:transparent}
+body.bmcl-light .account-panel{background:#fff;border-color:var(--line);box-shadow:0 18px 44px -26px rgba(20,32,48,.6)}
+body.bmcl-light .ap-head{background:#fbfcfe;color:#268034;border-bottom:1px solid var(--line)}
+body.bmcl-light .ap-item{color:#2c3743}
+body.bmcl-light .ap-item:hover{background:#f6f9fb}
+body.bmcl-light .ap-item.active{background:#eef8f0;color:#268034}
+body.bmcl-light .ap-item .ap-del{color:#c62f36}
+body.bmcl-light .ap-item .ap-del:hover{background:#ffecec}
+body.bmcl-light .ms-code{background:#eef8f0;border-color:#cfe9d3;color:#268034}
+body.bmcl-light .player-tag{background:#eef8f0;border-color:#cfe9d3;color:#268034}
+body.bmcl-light .pa-btn{background:#f4f7fa;border-color:#e2e8ee;color:#5b6673}
+body.bmcl-light .instance-btn{background:#f4f7fa;border-color:#e2e8ee;color:#4a5563}
+body.bmcl-light .instance-btn:hover{border-color:var(--green);background:#eef8f0;color:#268034}
+body.bmcl-light .theme-card{background:#fff;border-color:var(--line)}
+body.bmcl-light .theme-card:has(input:checked){border-color:var(--green);background:#f3fbf4}
+body.bmcl-light .theme-preview-pcl{background:#f7f9fb;border-color:#e2e8ee}
+body.bmcl-light .theme-preview-bmcl{background:#f4f7fa;border-color:#e2e8ee}
+body.bmcl-light .theme-preview-bmcl .tp-bar{background:#fff}
+body.bmcl-light .theme-preview-bmcl .tp-body{background:#eef2f6}
+body.bmcl-light .theme-preview-bmcl .tp-side{background:#fff}
+body.bmcl-light .theme-preview-bmcl .tp-main{background:#e9eef3}
+body.bmcl-light .theme-preview-light{background:#f4f7fa;border-color:#e2e8ee}
+body.bmcl-light .theme-preview-light .tp-bar{background:#fff}
+body.bmcl-light .theme-preview-light .tp-body{background:#eef2f6}
+body.bmcl-light .theme-preview-light .tp-side{background:#fff}
+body.bmcl-light .theme-preview-light .tp-main{background:#fff;border:1px solid #e2e8ee}
+body.bmcl-light .theme-name{color:#1b2430}
+body.bmcl-light .theme-desc{color:#8a94a0}
+
+/* ---------- 账号页 ---------- */
+body.bmcl-light .ac-identity{background:#fff;border-color:var(--line);border-radius:12px}
+body.bmcl-light .ac-avatar{background:#eef2f6}
+body.bmcl-light .ac-name{color:#1b2430}
+body.bmcl-light .ac-sub{color:#8a94a0}
+body.bmcl-light .ac-badge{background:#eef8f0;border-color:#cfe9d3;color:#268034}
+body.bmcl-light .ac-identity.offline .ac-badge{background:#f1f4f8;border-color:#e2e8ee;color:#8a94a0}
+body.bmcl-light .ac-card{background:#fff;border-color:var(--line);border-radius:12px}
+body.bmcl-light .ac-card-title{color:#1b2430}
+body.bmcl-light .ac-tip{color:#6b7684}
+body.bmcl-light .ac-count{background:#f1f4f8;border-color:#e2e8ee;color:#6b7684}
+body.bmcl-light .ac-row{background:#fbfcfe;border-color:var(--line)}
+body.bmcl-light .ac-row:hover{background:#f4f7fa;border-color:#d7dee6}
+body.bmcl-light .ac-row.on{background:#eef8f0;border-color:var(--green)}
+body.bmcl-light .ac-row-name{color:#1b2430}
+body.bmcl-light .ac-row-type{color:#8a94a0}
+body.bmcl-light .ac-row-type.ms{color:#2f6bd4}
+body.bmcl-light .ac-row-avatar{background:#eef2f6;border-color:#dfe6ee;color:#4a5563}
+body.bmcl-light .ac-row-avatar.ms{background:#e8f0fd;border-color:#c8dcfa;color:#2f6bd4}
+body.bmcl-light .ac-row-on{background:#e4f6e7;border-color:#bde3c3;color:#268034}
+body.bmcl-light .ac-row-btn{background:#f1f4f8;border-color:#e2e8ee;color:#4a5563}
+body.bmcl-light .ac-row-btn:hover{background:#e6ebf1;color:#1b2430}
+body.bmcl-light .ac-row-del{background:#fff0f0;border-color:#f2c9cb;color:#c62f36}
+body.bmcl-light .ac-row-del:hover{background:#ffe1e1;border-color:#e8a3a6;color:#b22229}
+body.bmcl-light .ac-flow{background:#f7fafb;border-color:#cfe0d4;color:#4a5563}
+body.bmcl-light .ac-code{color:#268034}
+body.bmcl-light .ac-skin-prev{background:#fbfcfe;border-color:#e2e8ee;color:#8a94a0}
+body.bmcl-light .ac-stage{
+  background:
+    radial-gradient(120% 78% at 50% 6%,rgba(47,158,68,.14),rgba(255,255,255,0) 60%),
+    linear-gradient(180deg,#fbfdfc,#f1f5f8);
+  border-color:#e2e8ee;
+}
+body.bmcl-light .ac-stage-empty{background:rgba(255,255,255,.82);color:#8a94a0}
+body.bmcl-light .ac-preview-name{color:#1b2430}
+body.bmcl-light .ac-preview-type{background:#eef8f0;border-color:#cfe9d3;color:#268034}
+body.bmcl-light .ac-preview-type.offline{background:#f1f4f8;border-color:#e2e8ee;color:#8a94a0}
+body.bmcl-light .ac-rotate{color:#8a94a0}
+body.bmcl-light .ac-rotate:hover{color:#1b2430}
+body.bmcl-light .player-skin-link{background:#eef8f0;border-color:#cfe9d3;color:#268034}
+body.bmcl-light .player-skin-link:hover{background:#e0f2e4;border-color:#aedeb6}
+
+/* ---------- 仪表盘补充 ---------- */
+body.bmcl-light .model-stage{background:radial-gradient(400px 240px at 50% 40%,#f1f8f3 0%,#f7fafc 60%,#f2f5f8 100%)}
+body.bmcl-light .dash-head{border-bottom-color:var(--line)}
+body.bmcl-light .dash-head svg{stroke:var(--green)}
+body.bmcl-light .dash-head .more{color:#8a94a0}
+body.bmcl-light .dash-head .more:hover{color:#1b2430}
+body.bmcl-light .stat-big{color:#1b2430}
+body.bmcl-light .stat-big span{color:#8a94a0}
+body.bmcl-light .stat-foot{color:var(--green)}
+body.bmcl-light .dash .bar{background:#e9eef3}
+body.bmcl-light .dash .bar i{background:linear-gradient(90deg,var(--green),#6fce7d)}
+body.bmcl-light .sav-row:hover{background:#f6f9fb}
+body.bmcl-light .sav-ico{background:#eef8f0}
+body.bmcl-light .sav-name{color:#1b2430}
+body.bmcl-light .sav-time{color:#8a94a0}
+body.bmcl-light .bmcl-stat{background:#f7fafb;border:1px solid var(--line);border-radius:10px}
+body.bmcl-light .bmcl-stat-value{color:#1b2430}
+body.bmcl-light .bmcl-stat-label{color:#8a94a0}
+body.bmcl-light .bmcl-quick-item{background:#fbfcfe;border-color:var(--line);border-radius:10px}
+body.bmcl-light .bmcl-quick-item:hover{background:#f2f6f9;border-color:var(--green)}
+body.bmcl-light .bmcl-quick-type{background:#eef8f0;border-color:#cfe9d3;color:#268034}
+body.bmcl-light .bmcl-quick-id{color:#1b2430}
+
+/* ---------- 增强页 ---------- */
+body.bmcl-light .fx-head{background:#fff;border-bottom-color:var(--line)}
+body.bmcl-light .fx-title h1{color:#1b2430}
+body.bmcl-light .fx-title p{color:#8a94a0}
+body.bmcl-light .fx-tabs{background:#f4f7fa;border-color:#e2e8ee}
+body.bmcl-light .fx-tab{color:#5b6673}
+body.bmcl-light .fx-tab.on{background:var(--green);color:#fff}
+body.bmcl-light .fx-pane{color:#2c3743}
+body.bmcl-light .fx-msg.bot{background:#f4f7fa;border-color:#e2e8ee;color:#2c3743}
+body.bmcl-light .fx-msg.user{background:#eef8f0;border-color:#cfe9d3;color:#1b2430}
+body.bmcl-light .fx-input,
+body.bmcl-light .fx-select,
+body.bmcl-light textarea{background:#f7f9fb;border-color:#dfe5ec;color:#1b2430}
+body.bmcl-light .fx-history-card{background:#fbfcfe;border-color:var(--line)}
+body.bmcl-light .fx-hint{color:#8a94a0}

@@ -50,7 +50,9 @@
 
   function fileUrl(p) {
     if (!p) return '';
-    const normalized = String(p).replace(/\\/g, '/');
+    const raw = String(p);
+    if (/^(data:|https?:|blob:)/i.test(raw)) return raw;
+    const normalized = raw.replace(/\\/g, '/');
     return encodeURI('file:///' + normalized.replace(/^\/+/, ''));
   }
 
@@ -85,7 +87,9 @@
     const html = document.documentElement;
     const preset = (state.presets || []).find((p) => p.key === s.themePreset) || { key: 'default' };
     const vars = resolveVars(s.themePreset, s.customTheme);
-    if (s.themePreset && s.themePreset !== 'default') {
+    // BMCL 的两种 GUI 模式自带完整皮肤，不能被 PCL 外观预设覆盖成蓝白色
+    const bmclTheme = document.body.classList.contains('theme-bmcl') || /^bmcl/.test(s.uiTheme || '');
+    if (!bmclTheme && s.themePreset && s.themePreset !== 'default') {
       html.classList.add('fx-themed');
       Object.keys(vars).forEach((key) => {
         html.style.setProperty('--fx-' + key.replace(/[A-Z]/g, (m) => '-' + m.toLowerCase()), vars[key]);
@@ -115,6 +119,7 @@
     applyCustomCss(s.customCss || '');
     applyWallpaper(s.wallpaper);
   }
+  window.bmclReapplyAppearance = applyAppearance;
 
   function resolveVars(presetKey, custom) {
     const preset = (state.presets || []).find((p) => p.key === presetKey);

@@ -12,8 +12,19 @@
   <link rel="stylesheet" href="fx.css">
   <link rel="stylesheet" href="festival.css">
   <link rel="stylesheet" href="liquid-glass.css">
+  <link rel="stylesheet" href="bmcl-light.css">
 </head>
 <body>
+<svg class="lg-filters" aria-hidden="true" focusable="false" width="0" height="0">
+  <filter id="lg-warp" x="-12%" y="-12%" width="124%" height="124%" color-interpolation-filters="sRGB">
+    <feTurbulence type="fractalNoise" baseFrequency="0.006 0.012" numOctaves="2" seed="7" result="noise"/>
+    <feDisplacementMap in="SourceGraphic" in2="noise" scale="9" xChannelSelector="R" yChannelSelector="G"/>
+  </filter>
+  <filter id="lg-warp-soft" x="-10%" y="-10%" width="120%" height="120%" color-interpolation-filters="sRGB">
+    <feTurbulence type="fractalNoise" baseFrequency="0.01 0.02" numOctaves="1" seed="3" result="noise"/>
+    <feDisplacementMap in="SourceGraphic" in2="noise" scale="4" xChannelSelector="R" yChannelSelector="G"/>
+  </filter>
+</svg>
 <div class="fx-wall" id="fxWall"></div>
 <div class="app">
 
@@ -91,9 +102,12 @@
           <div class="avatar-shell">
             <img class="avatar" id="playerAvatar" src="../build/icon.png" alt="玩家头像">
           </div>
-          <canvas class="player-preview bmcl-only" id="playerPreviewCanvas" aria-label="玩家模型预览"></canvas>
           <div class="player-name" id="topAccount">fft1145</div>
           <div class="player-tag">正版验证</div>
+          <button class="player-skin-link bmcl-only" type="button" data-goto="account">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20.38 3.46 16 2a4 4 0 0 1-8 0L3.62 3.46a2 2 0 0 0-1.34 2.23l.58 3.47a1 1 0 0 0 .99.84H6v10c0 1.1.9 2 2 2h8a2 2 0 0 0 2-2V10h2.15a1 1 0 0 0 .99-.84l.58-3.47a2 2 0 0 0-1.34-2.23z" fill="currentColor"/></svg>
+            皮肤与披风预览已移至「账号管理」
+          </button>
           <div class="player-actions">
             <button class="pa-btn" id="btnSkin" title="皮肤与披风">
               <svg viewBox="0 0 24 24"><path d="M20.38 3.46 16 2a4 4 0 0 1-8 0L3.62 3.46a2 2 0 0 0-1.34 2.23l.58 3.47a1 1 0 0 0 .99.84H6v10c0 1.1.9 2 2 2h8a2 2 0 0 0 2-2V10h2.15a1 1 0 0 0 .99-.84l.58-3.47a2 2 0 0 0-1.34-2.23z" fill="currentColor"/></svg>
@@ -734,10 +748,19 @@
                 <div class="theme-name">BMCL 官网风格</div>
                 <div class="theme-desc">暗色 + 像素标题 + 蓝色强调，含模型与快捷启动</div>
               </label>
+              <label class="theme-card">
+                <input type="radio" name="uiTheme" value="bmcl-light">
+                <div class="theme-preview theme-preview-light">
+                  <div class="tp-bar"><div class="tp-pill tp-pill-on"></div><div class="tp-pill"></div></div>
+                  <div class="tp-body"><div class="tp-side"></div><div class="tp-main"></div></div>
+                </div>
+                <div class="theme-name">BMCL 白色现代</div>
+                <div class="theme-desc">白底玻璃质感 + 绿色强调，更适合白天与投屏</div>
+              </label>
             </div>
           </div>
           <div class="card">
-            <div class="card-head"><h2>液态玻璃</h2><span class="hint">鼠标悬停时组件表面泛出跟随指针的光斑</span></div>
+            <div class="card-head"><h2>液态玻璃</h2><span class="hint">悬停时背景折射 + 跟随指针的镜面高光与玻璃棱边</span></div>
             <div class="option-list">
               <label class="option-row"><span>效果开关</span>
                 <select class="input" id="setLiquidGlass">
@@ -1315,16 +1338,18 @@
     <section class="page bmcl-page" id="page-account">
       <div class="ac-wrap">
         <header class="ac-head">
-          <nav class="ac-tabs">
-            <button class="ac-tab on" data-atab="official">正版</button>
-            <button class="ac-tab" data-atab="offline">离线</button>
-            <button class="ac-tab" data-atab="third">第三方</button>
-          </nav>
-          <span class="ac-head-hint" id="acHeadHint">连接 Mojang 服务器获取账号</span>
+          <div class="ac-head-main">
+            <h2 class="ac-title">账号管理</h2>
+            <span class="ac-head-hint" id="acHeadHint">多账号并存 · 一键切换 · 皮肤与披风实时预览</span>
+          </div>
+          <div class="ac-head-actions">
+            <button class="btn btn-sm" id="acBtnActiveRefresh">刷新账号信息</button>
+            <button class="btn btn-primary btn-sm" id="acBtnMs">微软正版登录</button>
+          </div>
         </header>
 
         <main class="ac-body">
-          <div class="ac-pane on" data-apane="official">
+          <div class="ac-col ac-col-list">
             <div class="ac-identity" id="acIdentity">
               <img class="ac-avatar" id="acAvatar" src="../build/icon.png" alt="">
               <div class="ac-who">
@@ -1334,12 +1359,15 @@
               <span class="ac-badge" id="acBadge">未登录</span>
             </div>
 
-            <div class="ac-card">
-              <div class="ac-card-title">正版登录</div>
-              <p class="ac-tip">点击后打开浏览器，输入下方代码完成授权。登录成功后账号信息与皮肤会自动同步。</p>
-              <div class="row wrap">
-                <button class="btn btn-primary btn-sm" id="acBtnMs">微软正版登录</button>
-                <button class="btn btn-sm" id="acBtnActiveRefresh">刷新账号信息</button>
+            <div class="ac-card ac-list-card">
+              <div class="ac-card-head">
+                <span class="ac-card-title">全部账号</span>
+                <span class="ac-count" id="acCount">0</span>
+              </div>
+              <div class="ac-list" id="acAccountList"></div>
+              <div class="ac-add-row">
+                <input class="input" id="acNewName" maxlength="16" placeholder="新离线账号名（2-16 位字母/数字）">
+                <button class="btn btn-primary btn-sm" id="acBtnAdd">添加</button>
               </div>
               <div class="ac-flow hidden" id="acFlow">
                 <p>打开 <a id="acFlowUrl" href="https://microsoft.com/devicelogin" target="_blank">microsoft.com/devicelogin</a> 并输入代码：</p>
@@ -1353,45 +1381,6 @@
             </div>
 
             <div class="ac-card">
-              <div class="ac-card-title">皮肤与披风</div>
-              <p class="ac-tip">从文件资源管理器选择 PNG 图片。正版账号的皮肤会写入 Mojang 数据库。</p>
-              <div class="row wrap">
-                <select class="input" id="acSkinVariant" style="max-width:120px">
-                  <option value="classic">经典</option>
-                  <option value="slim">纤细</option>
-                </select>
-                <button class="btn btn-sm" id="acBtnSkin">上传皮肤</button>
-                <button class="btn btn-sm" id="acBtnCape">披风管理</button>
-                <button class="btn btn-sm" id="acBtnSkinReset">恢复默认皮肤</button>
-              </div>
-              <div class="ac-skin-prev" id="acSkinPrev">未选择文件</div>
-            </div>
-          </div>
-
-          <div class="ac-pane" data-apane="offline">
-            <div class="ac-identity offline" id="acOfflineIdentity">
-              <img class="ac-avatar" id="acOfflineAvatar" src="../build/icon.png" alt="">
-              <div class="ac-who">
-                <div class="ac-name" id="acOfflineName">未登录</div>
-                <div class="ac-sub">离线账号仅用于本地启动，不上传皮肤到 Mojang</div>
-              </div>
-              <span class="ac-badge" id="acOfflineBadge">未登录</span>
-            </div>
-            <div class="ac-card">
-              <div class="ac-card-title">添加离线账号</div>
-              <div class="row wrap">
-                <input class="input" id="acNewName" maxlength="16" placeholder="玩家名（字母/数字/下划线）" style="flex:1">
-                <button class="btn btn-primary btn-sm" id="acBtnAdd">添加并设为当前</button>
-              </div>
-            </div>
-            <div class="ac-card">
-              <div class="ac-card-title">账号列表</div>
-              <div class="ac-list" id="acAccountList"></div>
-            </div>
-          </div>
-
-          <div class="ac-pane" data-apane="third">
-            <div class="ac-card">
               <div class="ac-card-title">第三方认证</div>
               <p class="ac-tip">使用 authlib-injector / LittleSkin 等第三方认证服务器登录。皮肤与披风从本地文件选择。</p>
               <label class="option-row"><span>认证服务器地址</span><input id="acThirdServer" placeholder="https://littleskin.cn/api/yggdrasil"></label>
@@ -1400,6 +1389,33 @@
                 <button class="btn btn-sm btn-primary" id="acBtnThird">登录第三方</button>
                 <span class="hint">皮肤 / 披风上传选择本地图片文件</span>
               </div>
+            </div>
+          </div>
+
+          <div class="ac-col ac-col-preview">
+            <div class="ac-card ac-preview-card">
+              <div class="ac-card-head">
+                <span class="ac-card-title">皮肤与披风预览</span>
+                <button class="ac-rotate" id="acBtnRotate">自动旋转：开</button>
+              </div>
+              <div class="ac-stage">
+                <canvas id="acPreviewCanvas" aria-label="玩家皮肤与披风预览"></canvas>
+                <div class="ac-stage-empty hidden" id="acStageEmpty">未选择账号</div>
+              </div>
+              <div class="ac-preview-meta">
+                <span class="ac-preview-name" id="acPreviewName">—</span>
+                <span class="ac-preview-type" id="acPreviewType">离线账号</span>
+              </div>
+              <div class="ac-preview-tools">
+                <select class="input" id="acSkinVariant" style="max-width:104px">
+                  <option value="classic">经典</option>
+                  <option value="slim">纤细</option>
+                </select>
+                <button class="btn btn-sm" id="acBtnSkin">上传皮肤</button>
+                <button class="btn btn-sm" id="acBtnCape">披风管理</button>
+                <button class="btn btn-sm" id="acBtnSkinReset">恢复默认</button>
+              </div>
+              <div class="ac-skin-prev" id="acSkinPrev">拖拽模型可旋转，披风跟随当前账号</div>
             </div>
           </div>
         </main>

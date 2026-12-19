@@ -207,14 +207,21 @@
   function renderAccountList() {
     var list = $('#acAccountList');
     if (!list) return;
+    var count = $('#acCount');
+    if (count) count.textContent = ui.accounts.length + ' 个';
     if (!ui.accounts.length) {
       list.innerHTML = '<div class="ut-empty-row">还没有账号，先添加一个离线账号或登录正版账号</div>';
       return;
     }
     list.innerHTML = ui.accounts.map(function (a) {
-      return '<div class="ac-row' + (ui.active && ui.active.id === a.id ? ' on' : '') + '" data-acc="' + esc(a.id) + '">' +
+      var on = ui.active && ui.active.id === a.id;
+      var ms = a.type === 'microsoft';
+      return '<div class="ac-row' + (on ? ' on' : '') + '" data-acc="' + esc(a.id) + '">' +
+        '<span class="ac-row-avatar' + (ms ? ' ms' : '') + '">' + esc((a.name || '?').slice(0, 1)) + '</span>' +
         '<span class="ac-row-name">' + esc(a.name) + '</span>' +
-        '<span class="ac-row-type">' + (a.type === 'microsoft' ? '正版' : '离线') + '</span>' +
+        '<span class="ac-row-type' + (ms ? ' ms' : '') + '">' + (ms ? '正版' : '离线') + '</span>' +
+        (on ? '<span class="ac-row-on">当前</span>' : '') +
+        '<button class="ac-row-btn" data-accrename="' + esc(a.id) + '">重命名</button>' +
         '<button class="ac-row-del" data-accdel="' + esc(a.id) + '">删除</button>' +
         '</div>';
     }).join('');
@@ -233,23 +240,39 @@
     syncPlayer();
   }
 
-  /* 账号列表点击：切换 / 删除 */
+  /* 账号列表点击：切换 / 重命名 / 删除 */
   document.addEventListener('click', function (e) {
     var del = e.target.closest('[data-accdel]');
     if (del) {
       e.stopPropagation();
       var id = del.getAttribute('data-accdel');
       if (!API) return;
+      var target = ui.accounts.filter(function (a) { return a.id === id; })[0];
       API.removeAccount(id).then(function () {
-        toast('账号已删除', 'ok');
+        toast('账号「' + (target ? target.name : '') + '」已删除', 'ok');
         return refreshAccounts();
       }).catch(function (err) { toast('删除失败：' + err.message, 'error'); });
       return;
     }
+    var ren = e.target.closest('[data-accrename]');
+    if (ren) {
+      e.stopPropagation();
+      var rid = ren.getAttribute('data-accrename');
+      var acc = ui.accounts.filter(function (a) { return a.id === rid; })[0];
+      if (!acc || !API || !API.renameAccount) return;
+      var next = window.prompt('新的玩家名（2-16 位字母、数字或下划线）', acc.name);
+      if (next == null) return;
+      API.renameAccount(rid, next).then(function () {
+        toast('账号已重命名', 'ok');
+        return refreshAccounts();
+      }).catch(function (err) { toast(err.message, 'error'); });
+      return;
+    }
     var row = e.target.closest('[data-acc]');
-    if (row && !row.classList.contains('ac-row-del')) {
+    if (row) {
       var accId = row.getAttribute('data-acc');
       if (!API) return;
+      if (ui.active && ui.active.id === accId) return;
       API.setActiveAccount(accId).then(function () {
         toast('已切换账号', 'ok');
         return refreshAccounts();

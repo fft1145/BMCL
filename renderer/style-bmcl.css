@@ -391,3 +391,23 @@ body.theme-bmcl .player-preview{
   filter:drop-shadow(0 8px 16px rgba(0,0,0,.55));
 }
 
+/* ============================================================
+   PCL 底色补丁：设置页标签、实例栏、单选等原先写死了浅色字色
+   ============================================================ */
+body.theme-bmcl .option-row,
+body.theme-bmcl .option-row>span,
+body.theme-bmcl .mem-radio,
+body.theme-bmcl .switch{color:#d6d6d6}
+body.theme-bmcl .instance-bar{
+  background:#141414;border-color:#262626;
+}
+body.theme-bmcl .instance-bar-label,
+body.theme-bmcl .instance-bar .hint{color:#a0a0a0}
+body.theme-bmcl .instance-bar select{
+  background:#0e0e0e;border-color:#2c2c2c;color:#f0f0f0;
+}
+body.theme-bmcl .set-cat{color:#b0b0b0}
+body.theme-bmcl .set-cat.active{color:var(--green-hi,#6ec24a)}
+body.theme-bmcl .card-head h2,
+body.theme-bmcl .dl-section-title{color:#f0f0f0}
+

@@ -129,18 +129,21 @@
 
   // ===== GUI 主题 =====
   function applyTheme(theme) {
-    const bmcl = theme === 'bmcl';
+    const bmcl = theme === 'bmcl' || theme === 'bmcl-light';
     document.body.classList.toggle('theme-bmcl', bmcl);
+    document.body.classList.toggle('bmcl-light', theme === 'bmcl-light');
     const dash = $('#bmclDashboard');
     if (dash) dash.classList.toggle('hidden', !bmcl);
     // 同步设置页里的单选
     const radios = document.querySelectorAll('input[name="uiTheme"]');
     radios.forEach((r) => { r.checked = (r.value === theme); });
+    if (window.bmclReapplyAppearance) window.bmclReapplyAppearance();
     if (bmcl) {
       const cur = document.querySelector('.page.active');
       const ok = cur && /^page-(util|manage|download|account|settings)$/.test(cur.id);
       if (!ok) switchPage('util');
       renderBmclDashboard();
+      if (window.bmclModelRefresh) setTimeout(window.bmclModelRefresh, 60);
       if (window.PlayerPreview) window.PlayerPreview.refresh();
     } else {
       const cur = document.querySelector('.page.active');
@@ -2051,6 +2054,7 @@
     $('#setSource').addEventListener('change', () => { state.remote = null; });
     document.querySelectorAll('input[name="uiTheme"]').forEach((r) => {
       r.addEventListener('change', async () => {
+        state.settings.uiTheme = r.value;
         applyTheme(r.value);
         try {
           state.settings = await bmcl.saveSettings({ ...state.settings, uiTheme: r.value });
@@ -2364,6 +2368,7 @@
     bmcl.onOciStatus((s) => renderOciStatus(s));
     bmcl.onOciLog((entry) => appendOciLog(entry));
     bmcl.ociStatus().then(renderOciStatus).catch(() => {});
+    if (bmcl.onAccountsChanged) bmcl.onAccountsChanged(() => { refreshAccounts(); });
     loadOciConfig();
     loadServerVersions();
   }

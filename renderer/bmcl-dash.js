@@ -5,7 +5,8 @@
    只在 BMCL 主题下启动，PCL 主题不受影响。
    ============================================================ */
 (function () {
-  if (!document.body.classList.contains('theme-bmcl')) return;
+  // 注意：不能在这里按主题直接 return —— 网页版启动时主题可能在设置加载后才切换，
+  // 提前返回会让「实用页」的 3D 模型永远初始化不了。各渲染函数内部再判断即可。
 
   /* ---------- 实时推荐 ---------- */
   var RECO = {
@@ -115,7 +116,9 @@
   }
 
   function fileUrl(p) {
-    var normalized = String(p).replace(/\\/g, '/');
+    var raw = String(p || '');
+    if (/^(data:|https?:|blob:)/i.test(raw)) return raw;
+    var normalized = raw.replace(/\\/g, '/');
     return encodeURI('file:///' + normalized.replace(/^\/+/, ''));
   }
 
