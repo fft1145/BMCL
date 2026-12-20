@@ -1,29 +1,29 @@
 {
-  "version": "2.9.5",
-  "name": "BMCL 2.9.5",
-  "tag": "v2.9.5",
-  "publishedAt": "2026-12-19",
+  "version": "2.9.6",
+  "name": "BMCL 2.9.6",
+  "tag": "v2.9.6",
+  "publishedAt": "2026-12-20",
   "pageUrl": "https://bmcl26.traesite.cn/#download",
-  "notes": "2.9.5\n- 新增多账户管理：正版 / 离线账号并存，支持切换、重命名、删除，账号页可直接看到当前身份\n- 皮肤与披风预览迁到账号管理页：拖拽旋转、自动旋转，披风正反面与离体间距修正，下端自然外倾\n- 新增「BMCL 白色现代」界面，与 PCL、BMCL 暗色在设置里自由切换\n- 液态玻璃增加 SVG 位移折射与跟随指针的镜面高光，边缘带色散与厚度阴影\n- 修复 BMCL 模式下部分组件残留 PCL 蓝白配色的问题\n- 其余行为与 2.9.4 相同",
+  "notes": "2.9.6\n- 联机房号支持 U/ 前缀：自动去掉前缀与空格并统一大小写\n- 房号格式先校验再提交，格式不对直接在界面提示\n- 网页预览版联机演示支持 EasyTier 账号登录，登录态保存在本地；桌面版沿用机器码免登录组网\n- 其余行为与 2.9.5 相同",
   "assets": [
     {
       "name": "Better-MC-Launcher.exe",
-      "url": "https://github.com/fft1145/BMCL/releases/download/v2.9.5/Better-MC-Launcher.exe",
+      "url": "https://github.com/fft1145/BMCL/releases/download/v2.9.6/Better-MC-Launcher.exe",
       "mirrors": [
-        "https://gh-proxy.com/https://github.com/fft1145/BMCL/releases/download/v2.9.5/Better-MC-Launcher.exe",
-        "https://ghproxy.net/https://github.com/fft1145/BMCL/releases/download/v2.9.5/Better-MC-Launcher.exe",
-        "https://ghfast.top/https://github.com/fft1145/BMCL/releases/download/v2.9.5/Better-MC-Launcher.exe",
-        "https://github.moeyy.xyz/https://github.com/fft1145/BMCL/releases/download/v2.9.5/Better-MC-Launcher.exe"
+        "https://gh-proxy.com/https://github.com/fft1145/BMCL/releases/download/v2.9.6/Better-MC-Launcher.exe",
+        "https://ghproxy.net/https://github.com/fft1145/BMCL/releases/download/v2.9.6/Better-MC-Launcher.exe",
+        "https://ghfast.top/https://github.com/fft1145/BMCL/releases/download/v2.9.6/Better-MC-Launcher.exe",
+        "https://github.moeyy.xyz/https://github.com/fft1145/BMCL/releases/download/v2.9.6/Better-MC-Launcher.exe"
       ]
     },
     {
-      "name": "BMCL-Setup-2.9.5.exe",
-      "url": "https://github.com/fft1145/BMCL/releases/download/v2.9.5/BMCL-Setup-2.9.5.exe",
+      "name": "BMCL-Setup-2.9.6.exe",
+      "url": "https://github.com/fft1145/BMCL/releases/download/v2.9.6/BMCL-Setup-2.9.6.exe",
       "mirrors": [
-        "https://gh-proxy.com/https://github.com/fft1145/BMCL/releases/download/v2.9.5/BMCL-Setup-2.9.5.exe",
-        "https://ghproxy.net/https://github.com/fft1145/BMCL/releases/download/v2.9.5/BMCL-Setup-2.9.5.exe",
-        "https://ghfast.top/https://github.com/fft1145/BMCL/releases/download/v2.9.5/BMCL-Setup-2.9.5.exe",
-        "https://github.moeyy.xyz/https://github.com/fft1145/BMCL/releases/download/v2.9.5/BMCL-Setup-2.9.5.exe"
+        "https://gh-proxy.com/https://github.com/fft1145/BMCL/releases/download/v2.9.6/BMCL-Setup-2.9.6.exe",
+        "https://ghproxy.net/https://github.com/fft1145/BMCL/releases/download/v2.9.6/BMCL-Setup-2.9.6.exe",
+        "https://ghfast.top/https://github.com/fft1145/BMCL/releases/download/v2.9.6/BMCL-Setup-2.9.6.exe",
+        "https://github.moeyy.xyz/https://github.com/fft1145/BMCL/releases/download/v2.9.6/BMCL-Setup-2.9.6.exe"
       ]
     }
   ],

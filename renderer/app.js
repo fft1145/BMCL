@@ -1529,11 +1529,14 @@
   }
 
   // ===== EasyTier 账号（互通大厅 / 陶瓦联机的前置条件）=====
-  const etState = { loggedIn: false, user: '' };
+  const etState = { supported: false, loggedIn: false, user: '' };
 
   function renderEtState() {
     const hint = $('#etState');
     if (!hint) return;
+    const card = $('#easyTierCard');
+    if (card) card.style.display = etState.supported ? '' : 'none';
+    if (!etState.supported) return;
     hint.textContent = etState.loggedIn ? '已登录：' + etState.user : '未登录';
     $('#btnEtLogin').style.display = etState.loggedIn ? 'none' : '';
     $('#btnEtLogout').style.display = etState.loggedIn ? '' : 'none';
@@ -1548,7 +1551,8 @@
   }
 
   async function refreshEtState() {
-    if (typeof bmcl.easyTierStatus !== 'function') {
+    etState.supported = typeof bmcl.easyTierStatus === 'function';
+    if (!etState.supported) {
       etState.loggedIn = false;
       etState.user = '';
       renderEtState();
@@ -1565,9 +1569,9 @@
     renderEtState();
   }
 
-  /** 没登录 EasyTier 就不发请求，直接提示并聚焦账号框 */
+  /** 没登录 EasyTier 就不发请求，直接提示并聚焦账号框（账号接口不可用时放行） */
   function requireEasyTier() {
-    if (etState.loggedIn) return true;
+    if (!etState.supported || etState.loggedIn) return true;
     toast('请先登录 EasyTier 账号再加入大厅', 'error');
     const user = $('#etUser');
     if (user) {
