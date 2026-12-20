@@ -1785,6 +1785,25 @@
   </div>
 </div>
 
+<!-- 首次使用登录墙：没有账号时挡住整个界面 -->
+<div class="login-wall" id="loginWall" role="dialog" aria-modal="true" aria-labelledby="lwTitle">
+  <div class="lw-card">
+    <div class="lw-brand">
+      <img class="lw-logo" src="../build/icon.png" alt="">
+      <span class="lw-brand-text"><b>BMCL</b><i>FFT STUDIO</i></span>
+    </div>
+    <h2 id="lwTitle">先登录，再开始游戏</h2>
+    <p class="lw-desc">首次使用需要先有一个账号。离线账号填个名字就能进入，之后可以随时在「账号」里绑定微软正版。</p>
+    <div class="lw-row">
+      <input class="input" id="lwName" placeholder="离线玩家名（字母 / 数字 / 下划线）" maxlength="16" autocomplete="off">
+      <button class="btn btn-primary" id="lwOffline" type="button">离线进入</button>
+    </div>
+    <div class="lw-or"><span>或</span></div>
+    <button class="btn btn-outline btn-block" id="lwMs" type="button">微软正版登录</button>
+    <p class="lw-status" id="lwStatus"></p>
+  </div>
+</div>
+
 <script src="i18n.js"></script>
 <script src="app.js"></script>
 <script src="bmcl-dash.js"></script>

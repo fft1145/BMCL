@@ -714,3 +714,27 @@ body.theme-bmcl .instance-bar select{background:#0f1b2c;border-color:rgba(120,17
 .ann-history-item p{margin-top:7px;font-size:12.5px;line-height:1.7;color:var(--text)}
 .ann-history-item a{display:inline-block;margin-top:6px;font-size:12px}
 .ann-history-empty{padding:30px 0;text-align:center;color:var(--muted);font-size:13px}
+
+/* ===== 首次使用登录墙 ===== */
+.login-wall{
+  position:fixed;inset:0;z-index:10000;display:none;align-items:center;justify-content:center;
+  padding:24px;background:rgba(8,14,24,.62);backdrop-filter:blur(10px);
+}
+.login-wall.show{display:flex}
+.lw-card{
+  width:100%;max-width:430px;padding:26px 26px 22px;border-radius:12px;
+  background:var(--card);border:1px solid var(--line);
+  box-shadow:0 26px 60px rgba(0,0,0,.35);
+}
+.lw-brand{display:flex;align-items:center;gap:10px;margin-bottom:16px}
+.lw-logo{width:34px;height:34px;border-radius:8px}
+.lw-brand-text{display:flex;flex-direction:column;line-height:1.2}
+.lw-brand-text b{font-size:16px;color:var(--text)}
+.lw-brand-text i{font-size:10px;font-style:normal;letter-spacing:.14em;color:var(--muted)}
+.lw-card h2{font-size:18px;font-weight:700;color:var(--text)}
+.lw-desc{margin-top:8px;font-size:12.5px;line-height:1.75;color:var(--muted)}
+.lw-row{display:flex;gap:8px;margin-top:16px}
+.lw-row .input{flex:1}
+.lw-or{display:flex;align-items:center;gap:10px;margin:14px 0;color:var(--muted);font-size:11px}
+.lw-or::before,.lw-or::after{content:"";flex:1;height:1px;background:var(--line-soft)}
+.lw-status{margin-top:10px;min-height:16px;font-size:11.5px;line-height:1.6;color:var(--muted);word-break:break-all}

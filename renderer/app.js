@@ -995,6 +995,7 @@
     state.activeAccount = state.accounts.find((a) => a.id === data.active) || state.accounts[0] || null;
     renderAccountList();
     syncAccountCard();
+    syncLoginWall();
     document.dispatchEvent(new CustomEvent('bmcl:accounts'));
   }
 
@@ -1039,6 +1040,87 @@
     await bmcl.removeAccount(id);
     await refreshAccounts();
     toast('账号已删除', 'ok');
+  }
+
+  // ===== 首次使用登录墙：没有账号就不放行 =====
+  let lwFlow = null;
+
+  function syncLoginWall() {
+    const wall = $('#loginWall');
+    if (!wall) return;
+    const need = !state.accounts.length;
+    wall.classList.toggle('show', need);
+    if (need) {
+      const input = $('#lwName');
+      if (input) setTimeout(() => input.focus(), 60);
+    }
+  }
+
+  async function loginWallOffline() {
+    const input = $('#lwName');
+    const name = (input.value || '').trim();
+    if (!name) { toast('先填一个玩家名再进入', 'error'); input.focus(); return; }
+    if (!/^[A-Za-z0-9_]{1,16}$/.test(name)) { toast('玩家名只能用字母、数字和下划线，最长 16 位', 'error'); input.focus(); return; }
+    const btn = $('#lwOffline');
+    btn.disabled = true;
+    try {
+      await bmcl.addAccount(name);
+      await refreshAccounts();
+      state.settings = await bmcl.getSettings();
+      applySettingsToForm(state.settings);
+      toast('欢迎，' + name, 'ok');
+    } catch (err) {
+      toast(err.message, 'error');
+    } finally {
+      btn.disabled = false;
+    }
+  }
+
+  async function loginWallMs() {
+    if (lwFlow) return;
+    const btn = $('#lwMs');
+    btn.disabled = true;
+    $('#lwStatus').textContent = '正在获取登录代码…';
+    try {
+      const flow = await bmcl.msLoginStart();
+      const url = flow.verificationUri || 'https://microsoft.com/devicelogin';
+      $('#lwStatus').textContent = '打开 ' + url + '，输入代码 ' + flow.userCode + '（' + Math.round((flow.expiresIn || 900) / 60) + ' 分钟内有效）';
+      try { await bmcl.openExternal(url); } catch (_) { /* 打不开浏览器时手动复制地址 */ }
+      lwFlow = { flowId: flow.flowId, interval: flow.interval || 5 };
+      scheduleLoginWallPoll();
+    } catch (err) {
+      $('#lwStatus').textContent = '发起登录失败：' + err.message;
+      btn.disabled = false;
+    }
+  }
+
+  function scheduleLoginWallPoll() {
+    if (!lwFlow) return;
+    setTimeout(loginWallPoll, Math.max(3, lwFlow.interval || 5) * 1000);
+  }
+
+  async function loginWallPoll() {
+    if (!lwFlow) return;
+    const flowId = lwFlow.flowId;
+    try {
+      const result = await bmcl.msLoginPoll(flowId);
+      if (result.pending) {
+        if (result.slowDown) lwFlow.interval = (lwFlow.interval || 5) + 5;
+        scheduleLoginWallPoll();
+        return;
+      }
+      lwFlow = null;
+      $('#lwStatus').textContent = '登录成功，正在进入…';
+      await refreshAccounts();
+      state.settings = await bmcl.getSettings();
+      applySettingsToForm(state.settings);
+      toast('欢迎，' + result.account.name, 'ok');
+    } catch (err) {
+      lwFlow = null;
+      $('#lwStatus').textContent = '登录失败：' + err.message + '（可以重试，或改用离线进入）';
+      const btn = $('#lwMs');
+      if (btn) btn.disabled = false;
+    }
   }
 
   // ===== 微软正版登录（设备代码流）=====
@@ -2216,6 +2298,10 @@
     $('#btnSwitchAccount').addEventListener('click', () => $('#accountPanel').classList.toggle('hidden'));
     $('#btnAccountClose').addEventListener('click', () => $('#accountPanel').classList.add('hidden'));
     $('#btnAddAccount').addEventListener('click', addAccount);
+    // 首次使用登录墙
+    $('#lwOffline').addEventListener('click', loginWallOffline);
+    $('#lwMs').addEventListener('click', loginWallMs);
+    $('#lwName').addEventListener('keydown', (e) => { if (e.key === 'Enter') loginWallOffline(); });
     $('#btnMsLogin').addEventListener('click', startMsLogin);
     $('#btnMsCancel').addEventListener('click', cancelMsLogin);
     $('#btnMsCopy').addEventListener('click', async () => {

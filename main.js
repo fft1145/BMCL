@@ -47,6 +47,64 @@ const NOTICE_URLS = [
   'https://raw.githubusercontent.com/fft1145/BMCL/gh-pages/notices.json'
 ];
 
+// ===== 数据目录：跟随启动器所在目录 =====
+// 便携版与自定义目录安装（比如装在 E 盘）时，账号、设置、皮肤、音乐等数据放在启动器旁边的 BMCLData；
+// 装在 Program Files 这类不可写目录时自动回退到系统默认目录，避免因权限问题无法启动。
+const DEFAULT_USER_DATA = app.getPath('userData');
+// 便携版 exe 会解压到临时目录运行，真实所在目录由 electron-builder 写入这个环境变量
+const LAUNCHER_DIR = process.env.PORTABLE_EXECUTABLE_DIR || path.dirname(app.getPath('exe'));
+const DATA_DIR = (() => {
+  if (!app.isPackaged) return DEFAULT_USER_DATA;
+  const dir = path.join(LAUNCHER_DIR, 'BMCLData');
+  try {
+    fs.mkdirSync(dir, { recursive: true });
+    const probe = path.join(dir, '.write-test');
+    fs.writeFileSync(probe, 'ok');
+    fs.unlinkSync(probe);
+    return dir;
+  } catch {
+    return DEFAULT_USER_DATA;
+  }
+})();
+if (DATA_DIR !== DEFAULT_USER_DATA) app.setPath('userData', DATA_DIR);
+
+// 复制旧数据时跳过 Chromium 缓存，只搬真正有用的东西
+const SKIP_MIGRATE = new Set(['Cache', 'Code Cache', 'GPUCache', 'DawnGraphiteCache', 'DawnWebGPUCache', 'ShaderCache', 'blob_storage', 'Crashpad', 'logs', 'update-tmp']);
+function copyDataTree(from, to) {
+  let count = 0;
+  for (const entry of fs.readdirSync(from, { withFileTypes: true })) {
+    if (SKIP_MIGRATE.has(entry.name)) continue;
+    const src = path.join(from, entry.name);
+    const dst = path.join(to, entry.name);
+    if (entry.isDirectory()) {
+      fs.mkdirSync(dst, { recursive: true });
+      count += copyDataTree(src, dst);
+    } else if (entry.isFile()) {
+      // 新目录里已有的文件不覆盖，避免旧数据回灌
+      if (fs.existsSync(dst)) continue;
+      fs.copyFileSync(src, dst);
+      count += 1;
+    }
+  }
+  return count;
+}
+
+/** 把 C 盘旧目录里的数据搬到启动器旁边，搬完删除旧目录（只在启动画面期间执行一次） */
+function migrateOldData() {
+  if (DATA_DIR === DEFAULT_USER_DATA) return 0;
+  if (!fs.existsSync(DEFAULT_USER_DATA)) return 0;
+  try {
+    fs.mkdirSync(DATA_DIR, { recursive: true });
+    const count = copyDataTree(DEFAULT_USER_DATA, DATA_DIR);
+    fs.rmSync(DEFAULT_USER_DATA, { recursive: true, force: true });
+    console.log('[数据迁移] 已迁移 ' + count + ' 个文件到 ' + DATA_DIR);
+    return count;
+  } catch (err) {
+    console.error('[数据迁移] 失败：' + (err && err.message));
+    return 0;
+  }
+}
+
 let win = null;
 let splash = null;
 let splashStartedAt = 0;
@@ -994,6 +1052,16 @@ function closeSplash() {
   const target = splash;
   splash = null;
   try { target.close(); } catch (e) { /* 忽略 */ }
+}
+
+/** 在启动画面上显示一行状态（数据迁移等耗时步骤） */
+function setSplashStage(text) {
+  if (!splash) return;
+  try {
+    splash.webContents.executeJavaScript(
+      'var el=document.getElementById("stage");if(el)el.textContent=' + JSON.stringify(text) + ';'
+    );
+  } catch (e) { /* 启动画面可能已关闭 */ }
 }
 
 let launchReported = false;
@@ -1948,7 +2016,7 @@ function registerIpc() {
   });
 }
 
-app.whenReady().then(() => {
+app.whenReady().then(async () => {
   crashGuard.markSessionStart(sessionFile(), { version: APP_VERSION });
   easytier.configure({ dir: path.join(userData(), 'EasyTier'), machineId: machineId() });
   easytier.onStatus((value) => send('online:status', value));
@@ -1977,6 +2045,12 @@ app.whenReady().then(() => {
   );
   registerIpc();
   createSplash();
+  // 首次升级时把 C 盘旧数据搬到启动器旁边（装在 E 盘就搬到 E 盘），期间在启动画面提示，搬完再开主窗口
+  if (DATA_DIR !== DEFAULT_USER_DATA && fs.existsSync(DEFAULT_USER_DATA)) {
+    setSplashStage('正在迁移数据到 ' + DATA_DIR);
+    await new Promise((resolve) => setTimeout(resolve, 150));
+    migrateOldData();
+  }
   createWindow();
   reportLaunchOnce();
   app.on('activate', () => {
