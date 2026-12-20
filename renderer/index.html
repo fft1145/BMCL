@@ -921,6 +921,17 @@
             <span>互通大厅使用统一房号，可与 PCL CE、HMCL、FCL 等启动器互相加入；下方原有的陶瓦联机仍然可用</span>
           </div>
 
+          <div class="card" id="easyTierCard">
+            <div class="card-head"><h2>EasyTier 账号</h2><span class="hint" id="etState">未登录</span></div>
+            <p class="about">互通大厅走 EasyTier 组网：先登录账号，再加入或创建大厅。没登录时下方按钮只会提示，不会提交请求。</p>
+            <div class="row">
+              <input class="input" id="etUser" placeholder="EasyTier 账号" autocomplete="username">
+              <input class="input" id="etPass" type="password" placeholder="密码" autocomplete="current-password">
+              <button class="btn btn-sm btn-primary" id="btnEtLogin">登录</button>
+              <button class="btn btn-sm hidden" id="btnEtLogout">退出登录</button>
+            </div>
+          </div>
+
           <div class="card">
             <div class="card-head"><h2>互通大厅</h2><span class="hint">跨启动器 · 房号互通</span></div>
             <p class="about">1、输入朋友发来的房号（形如 U/ABCD-EFGH-IJKL-MNOP），单击【加入】<br>2、加入成功后，在游戏【多人游戏 → 直接连接】中填写下方给出的地址<br>3、创建大厅前，请先在游戏里【对局域网开放】或启动服务端，然后填写该端口</p>

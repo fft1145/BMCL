@@ -1498,17 +1498,23 @@
   }
 
   async function joinLobby() {
+    if (!requireEasyTier()) return;
     const code = $('#lobbyCode').value.trim();
     if (!code) { toast('请输入大厅编号', 'error'); return; }
+    if (!/^[A-Za-z0-9]{5}(-[A-Za-z0-9]{5}){4}$/.test(code)) {
+      toast('大厅编号格式不对，应形如 XXXXX-XXXXX-XXXXX-XXXXX-XXXXX', 'error');
+      return;
+    }
     try {
       const result = await bmcl.onlineJoin(code);
       toast('已加入大厅，连接地址：' + result.address, 'ok');
     } catch (err) {
-      toast(err.message || '加入大厅失败', 'error');
+      toast((err && err.message) || '加入大厅失败', 'error');
     }
   }
 
   async function createLobby() {
+    if (!requireEasyTier()) return;
     const port = Number($('#lobbyPort').value.trim());
     if (!Number.isInteger(port) || port < 100 || port > 65535) {
       toast('请填写游戏内「对局域网开放」给出的端口', 'error');
@@ -1520,6 +1526,99 @@
     } catch (err) {
       toast(err.message || '创建大厅失败', 'error');
     }
+  }
+
+  // ===== EasyTier 账号（互通大厅 / 陶瓦联机的前置条件）=====
+  const etState = { loggedIn: false, user: '' };
+
+  function renderEtState() {
+    const hint = $('#etState');
+    if (!hint) return;
+    hint.textContent = etState.loggedIn ? '已登录：' + etState.user : '未登录';
+    $('#btnEtLogin').style.display = etState.loggedIn ? 'none' : '';
+    $('#btnEtLogout').style.display = etState.loggedIn ? '' : 'none';
+    const user = $('#etUser');
+    const pass = $('#etPass');
+    user.disabled = etState.loggedIn;
+    pass.disabled = etState.loggedIn;
+    if (etState.loggedIn) {
+      user.value = etState.user;
+      pass.value = '';
+    }
+  }
+
+  async function refreshEtState() {
+    if (typeof bmcl.easyTierStatus !== 'function') {
+      etState.loggedIn = false;
+      etState.user = '';
+      renderEtState();
+      return;
+    }
+    try {
+      const s = await bmcl.easyTierStatus();
+      etState.loggedIn = Boolean(s && s.loggedIn);
+      etState.user = (s && s.user) || '';
+    } catch (_) {
+      etState.loggedIn = false;
+      etState.user = '';
+    }
+    renderEtState();
+  }
+
+  /** 没登录 EasyTier 就不发请求，直接提示并聚焦账号框 */
+  function requireEasyTier() {
+    if (etState.loggedIn) return true;
+    toast('请先登录 EasyTier 账号再加入大厅', 'error');
+    const user = $('#etUser');
+    if (user) {
+      user.scrollIntoView({ block: 'center', behavior: 'smooth' });
+      user.focus();
+    }
+    return false;
+  }
+
+  async function loginEasyTier() {
+    const user = $('#etUser').value.trim();
+    const pass = $('#etPass').value;
+    if (!user) { toast('请填写 EasyTier 账号', 'error'); $('#etUser').focus(); return; }
+    if (!pass) { toast('请填写 EasyTier 密码', 'error'); $('#etPass').focus(); return; }
+    const btn = $('#btnEtLogin');
+    btn.disabled = true;
+    try {
+      if (typeof bmcl.easyTierLogin !== 'function') throw new Error('当前版本暂不支持账号登录，请升级启动器');
+      const r = await bmcl.easyTierLogin(user, pass);
+      etState.loggedIn = true;
+      etState.user = (r && r.user) || user;
+      renderEtState();
+      toast('EasyTier 已登录：' + etState.user, 'ok');
+    } catch (err) {
+      toast((err && err.message) || 'EasyTier 登录失败', 'error');
+    } finally {
+      btn.disabled = false;
+    }
+  }
+
+  async function logoutEasyTier() {
+    if (typeof bmcl.easyTierLogout !== 'function') {
+      etState.loggedIn = false;
+      etState.user = '';
+      renderEtState();
+      return;
+    }
+    try { await bmcl.easyTierLogout(); } catch (_) {}
+    etState.loggedIn = false;
+    etState.user = '';
+    renderEtState();
+    toast('已退出 EasyTier 账号');
+  }
+
+  // 房号统一成 ABCD-EFGH-IJKL-MNOP：去掉 U/ 前缀、空格与大小写差异
+  function normalizeLobbyCode(raw) {
+    return String(raw || '').trim().replace(/\s+/g, '').replace(/^U\//i, '').toUpperCase();
+  }
+
+  function isLobbyCodeValid(code) {
+    return /^[A-Z0-9]{4}(-[A-Z0-9]{4}){3}$/.test(code);
   }
 
   // ===== 跨启动器互通大厅 =====
@@ -1546,17 +1645,20 @@
   }
 
   async function joinScaffold() {
-    const code = $('#scaffoldCode').value.trim();
+    if (!requireEasyTier()) return;
+    const code = normalizeLobbyCode($('#scaffoldCode').value);
     if (!code) { toast('请输入房号', 'error'); return; }
+    if (!isLobbyCodeValid(code)) { toast('房号格式不对，应形如 U/ABCD-EFGH-IJKL-MNOP', 'error'); return; }
     try {
       const result = await bmcl.onlineScaffoldJoin(code);
       toast('已加入互通大厅，连接地址：' + result.address, 'ok');
     } catch (err) {
-      toast(err.message || '加入互通大厅失败', 'error');
+      toast((err && err.message) || '加入互通大厅失败', 'error');
     }
   }
 
   async function createScaffold() {
+    if (!requireEasyTier()) return;
     const port = Number($('#scaffoldPort').value.trim());
     if (!Number.isInteger(port) || port < 1 || port > 65535) {
       toast('请填写游戏内「对局域网开放」或服务端使用的端口', 'error');
@@ -2172,6 +2274,10 @@
     $('#btnOpenModsDir').addEventListener('click', () => bmcl.openModsDir(modType()));
 
     // 联机（陶瓦联机）
+    $('#btnEtLogin').addEventListener('click', loginEasyTier);
+    $('#btnEtLogout').addEventListener('click', logoutEasyTier);
+    $('#etPass').addEventListener('keydown', (e) => { if (e.key === 'Enter') loginEasyTier(); });
+    refreshEtState();
     $('#btnLobbyClear').addEventListener('click', () => { $('#lobbyCode').value = ''; });
     $('#btnLobbyPaste').addEventListener('click', async () => {
       try {
