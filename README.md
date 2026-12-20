@@ -106,6 +106,7 @@ npm run dist     # 打包 Windows 便携版
 ## ❤️ 贡献者
 
 感谢所有为 BMCL 提供建议、反馈问题与提交代码的朋友。
+[BMCL-仓库协作与发布规范（简体中文版）](https://bmcl26.traesite.cn/docs/BMCL-collaboration-and-release-spec.pdf)
 
 [查看贡献者列表](https://github.com/fft1145/BMCL/graphs/contributors)
 
@@ -117,4 +118,4 @@ npm run dist     # 打包 Windows 便携版
 
 ---
 
-**相关链接**：[官方网站](https://bmcl26.netlify.app) · [问题反馈](https://github.com/fft1145/BMCL/issues) · [版本发布](https://github.com/fft1145/BMCL/releases) · [爱发电](https://afdian.com/a/fft1145)
+**相关链接**：[官方网站](https://bmcl26.traesite.cn) · [问题反馈](https://github.com/fft1145/BMCL/issues) · [版本发布](https://github.com/fft1145/BMCL/releases) · [爱发电](https://afdian.com/a/fft1145)
