@@ -32,6 +32,10 @@
       {
         "from": "build/privacy.html",
         "to": "privacy.html"
+      },
+      {
+        "from": "docs/legal",
+        "to": "legal"
       }
     ],
     "win": {
@@ -39,11 +43,15 @@
       "target": [
         {
           "target": "portable",
-          "arch": ["x64"]
+          "arch": [
+            "x64"
+          ]
         },
         {
           "target": "nsis",
-          "arch": ["x64"]
+          "arch": [
+            "x64"
+          ]
         }
       ],
       "signAndEditExecutable": false

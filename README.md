@@ -31,6 +31,15 @@ BMCL（Better Minecraft Launcher）是一个完全本地运行的 Minecraft 启�
 
 内置原版与整合包下载、模组与套件安装、账户与皮肤管理、Java 与内存配置，以及自更新、崩溃自检等日常功能；界面按 PCL2 的布局重新绘制，熟悉 PCL2 的用户可以无缝上手。
 
+## 📄 合规与说明
+
+关于「启动器是否非法提供游戏」的技术与法律核查报告（含六款启动器源码、官方 CDN 实测日志、现行法律与平台条款）：
+
+- 中文版：[PDF](docs/legal/launcher-review.zh-CN.pdf) · [Markdown](docs/legal/launcher-review.zh-CN.md)
+- English：[PDF](docs/legal/launcher-review.en.pdf) · [Markdown](docs/legal/launcher-review.en.md)
+
+安装包里也附带同一份文件，位置为安装目录下的 `resources/legal/`，断网也能查阅。
+
 ## 💻 支持平台
 
 | 操作系统 | 支持情况 | 环境要求 |
