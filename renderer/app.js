@@ -690,7 +690,7 @@
   }
 
   function showDlPanel(target) {
-    ['#mcPanel', '#modPanel', '#mapPanel', '#instancePanel', '#loaderPanel', '#packNoticePanel'].forEach((sel) => {
+    ['#mcPanel', '#modPanel', '#mapPanel', '#instancePanel', '#loaderPanel', '#packNoticePanel', '#dlBedrockPanel'].forEach((sel) => {
       const el = $(sel);
       if (el) el.classList.toggle('hidden', sel !== target);
     });
@@ -2027,6 +2027,7 @@
       shaders: () => { showDlPanel('#modPanel'); setModType('shader'); },
       worlds: () => { showDlPanel('#mapPanel'); },
       maps: () => { showDlPanel('#mapPanel'); },
+      bedrock: () => { showDlPanel('#dlBedrockPanel'); refreshBedrock(); },
       favorites: () => {
         showDlPanel('#modPanel');
         state.viewingFavorites = true;
@@ -2087,8 +2088,162 @@
     const privacyBtn = $('#btnOpenPrivacy');
     if (privacyBtn) privacyBtn.addEventListener('click', () => bmcl.openPrivacy());
 
-    // 启动页
-    $('#btnLaunch').addEventListener('click', () => launchGame());
+    // 启动页：Java / 基岩版
+    const bedrockState = { mode: 'java', installed: false, mods: [] };
+    window.__bmclLaunchMode = 'java';
+
+    function escHtml(s) {
+      return String(s == null ? '' : s).replace(/[&<>"']/g, (c) => (
+        { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]
+      ));
+    }
+
+    function applyLaunchMode() {
+      const btn = $('#btnLaunch');
+      const t = btn && btn.querySelector('.lb-title');
+      if (t) t.textContent = bedrockState.mode === 'bedrock' ? '启动基岩版' : '启动游戏';
+      const sub = $('#launchVersionLabel');
+      if (sub) {
+        sub.textContent = bedrockState.mode === 'bedrock'
+          ? (bedrockState.installed ? '已检测到基岩版' : '未安装 · 点此去下载')
+          : (currentVersionId() || '未选择版本');
+      }
+      const ut = $('#btnUtilLaunch');
+      const utTitle = ut && ut.querySelector('.lb-title');
+      if (utTitle) utTitle.textContent = bedrockState.mode === 'bedrock' ? '启动基岩版' : '启动游戏';
+      document.querySelectorAll('.launch-menu button[data-mode]').forEach((b) => {
+        b.classList.toggle('on', b.dataset.mode === bedrockState.mode);
+      });
+    }
+
+    function renderBedrockMods() {
+      const listEl = $('#bpMods');
+      if (!listEl) return;
+      if (!bedrockState.mods.length) {
+        listEl.innerHTML = '<p class="bp-empty">还没有导入内容包。支持 .mcaddon（附加包）、.mcpack（资源包 / 行为包）与 .mcworld（世界存档）。</p>';
+        return;
+      }
+      listEl.innerHTML = bedrockState.mods.map((m) =>
+        '<div class="bp-item"><span class="bp-kind">' + escHtml(m.label) + '</span>' +
+        '<span class="bp-name">' + escHtml(m.name) + '</span>' +
+        '<button class="bp-del" data-type="' + escHtml(m.type) + '" data-id="' + escHtml(m.id) + '">删除</button></div>'
+      ).join('');
+      listEl.querySelectorAll('.bp-del').forEach((btn) => btn.addEventListener('click', async () => {
+        try {
+          await bmcl.bedrock.removeMod(btn.dataset.type, btn.dataset.id);
+          toast('已删除', 'ok');
+          await refreshBedrock();
+        } catch (err) { toast(err.message, 'error'); }
+      }));
+    }
+
+    async function refreshBedrock() {
+      const stateEl = $('#bpState');
+      if (!stateEl) return;
+      if (!bmcl || !bmcl.bedrock || typeof bmcl.bedrock.status !== 'function') {
+        stateEl.textContent = '当前版本不支持';
+        return;
+      }
+      try {
+        const st = await bmcl.bedrock.status();
+        bedrockState.installed = Boolean(st && st.installed);
+        stateEl.textContent = bedrockState.installed ? '已安装' : '未安装';
+        stateEl.classList.toggle('on', bedrockState.installed);
+        bedrockState.mods = (await bmcl.bedrock.mods()) || [];
+      } catch (err) {
+        stateEl.textContent = '检测失败';
+        bedrockState.mods = [];
+      }
+      renderBedrockMods();
+      applyLaunchMode();
+    }
+
+    function gotoBedrock() {
+      switchPage('download');
+      const tab = document.querySelector('.dl-bmcl-tab[data-mcat="bedrock"]');
+      if (tab) tab.click();
+      else {
+        const cat = document.querySelector('.dl-side .dl-cat[data-cat="bedrock"]');
+        if (cat) cat.click();
+        showDlPanel('#dlBedrockPanel');
+      }
+      refreshBedrock();
+    }
+
+    async function launchBedrock() {
+      if (!bmcl || !bmcl.bedrock || typeof bmcl.bedrock.launch !== 'function') {
+        toast('当前版本不支持基岩版启动', 'error');
+        return;
+      }
+      try {
+        await bmcl.bedrock.launch();
+        toast('已唤起 Minecraft 基岩版', 'ok');
+      } catch (err) {
+        toast(err.message || '启动失败', 'error');
+        if (err.code === 'BEDROCK_NOT_INSTALLED') gotoBedrock();
+      }
+    }
+    window.__bmclLaunchBedrock = launchBedrock;
+
+    $('#btnLaunch').addEventListener('click', () => {
+      if (bedrockState.mode === 'bedrock') launchBedrock();
+      else launchGame();
+    });
+
+    [['btnLaunchMode', 'launchModeMenu'], ['btnUtilLaunchMode', 'launchModeMenuPcl']].forEach(([btnId, menuId]) => {
+      const btn = $('#' + btnId);
+      const menu = $('#' + menuId);
+      if (!btn || !menu) return;
+      btn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        const willOpen = menu.hidden;
+        document.querySelectorAll('.launch-menu').forEach((m) => { m.hidden = true; });
+        menu.hidden = !willOpen;
+        btn.setAttribute('aria-expanded', String(willOpen));
+      });
+      menu.addEventListener('click', (e) => e.stopPropagation());
+      menu.querySelectorAll('button[data-mode]').forEach((item) => {
+        item.addEventListener('click', () => {
+          menu.hidden = true;
+          bedrockState.mode = item.dataset.mode;
+          window.__bmclLaunchMode = bedrockState.mode;
+          applyLaunchMode();
+          if (bedrockState.mode === 'bedrock') {
+            refreshBedrock().then(() => {
+              if (!bedrockState.installed) {
+                toast('未检测到基岩版，已跳到下载页', 'error');
+                gotoBedrock();
+              } else {
+                toast('已切换到基岩版', 'ok');
+              }
+            });
+          } else {
+            toast('已切换到 Java 版', 'ok');
+          }
+        });
+      });
+    });
+    document.addEventListener('click', () => {
+      document.querySelectorAll('.launch-menu').forEach((m) => { m.hidden = true; });
+    });
+
+    const bpLaunchBtn = $('#bpLaunch');
+    if (bpLaunchBtn) bpLaunchBtn.addEventListener('click', launchBedrock);
+    const bpStoreBtn = $('#bpStore');
+    if (bpStoreBtn) bpStoreBtn.addEventListener('click', () => bmcl.bedrock.openStore());
+    const bpOpenDirBtn = $('#bpOpenDir');
+    if (bpOpenDirBtn) bpOpenDirBtn.addEventListener('click', () => bmcl.bedrock.openDir());
+    const bpImportBtn = $('#bpImport');
+    if (bpImportBtn) bpImportBtn.addEventListener('click', async () => {
+      try {
+        const r = await bmcl.bedrock.importPacks();
+        if (r && !r.canceled) {
+          toast('已导入 ' + ((r.imported && r.imported.length) || 0) + ' 个内容包', 'ok');
+          await refreshBedrock();
+        }
+      } catch (err) { toast(err.message, 'error'); }
+    });
+    refreshBedrock();
     $('#btnStop').addEventListener('click', stopGame);
     $('#btnInstanceSelect').addEventListener('click', async () => {
       switchPage('download');

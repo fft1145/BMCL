@@ -180,10 +180,19 @@
         </section>
 
         <div class="launch-cta">
-          <button class="launch-btn" id="btnLaunch">
-            <span class="lb-title">启动游戏</span>
-            <span class="lb-sub" id="launchVersionLabel">未选择版本</span>
-          </button>
+          <div class="launch-split">
+            <button class="launch-btn" id="btnLaunch">
+              <span class="lb-title">启动游戏</span>
+              <span class="lb-sub" id="launchVersionLabel">未选择版本</span>
+            </button>
+            <button class="launch-caret" id="btnLaunchMode" title="选择 Java 版 / 基岩版" aria-haspopup="menu" aria-expanded="false">
+              <svg viewBox="0 0 12 12"><path d="M2.5 4.5 6 8l3.5-3.5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
+            </button>
+          </div>
+          <div class="launch-menu" id="launchModeMenu" role="menu" hidden>
+            <button type="button" role="menuitem" data-mode="java" class="on">Java 版</button>
+            <button type="button" role="menuitem" data-mode="bedrock">基岩版</button>
+          </div>
           <button class="launch-btn launch-stop hidden" id="btnStop">
             <span class="lb-title">结束游戏</span>
             <span class="lb-sub">游戏正在运行</span>
@@ -345,6 +354,7 @@
       <div class="dl-bmcl-top bmcl-only">
         <nav class="dl-bmcl-tabs">
           <button class="dl-bmcl-tab" data-mcat="mc">原版</button>
+          <button class="dl-bmcl-tab" data-mcat="bedrock">基岩版</button>
           <button class="dl-bmcl-tab" data-mcat="mods2">模组</button>
           <button class="dl-bmcl-tab" data-mcat="modpacks">整合包</button>
           <button class="dl-bmcl-tab" data-mcat="worlds">地图</button>
@@ -383,10 +393,31 @@
           <li class="dl-cat" data-cat="optifine"><img class="dl-block-icon" src="assets/pcl-icons/GrassPath.png" alt=""><span class="pcl-label">OptiFine</span><span class="bmcl-label">OptiFine</span></li>
           <li class="dl-cat" data-cat="forge"><img class="dl-block-icon" src="assets/pcl-icons/Anvil.png" alt=""><span class="pcl-label">Forge</span><span class="bmcl-label">Forge</span></li>
           <li class="dl-cat" data-cat="neoforge"><img class="dl-block-icon" src="assets/pcl-icons/NeoForge.png" alt=""><span class="pcl-label">NeoForge</span><span class="bmcl-label">NeoForge</span></li>
+          <li class="dl-cat" data-cat="bedrock"><img class="dl-block-icon" src="assets/pcl-icons/Grass.png" alt=""><span class="pcl-label">基岩版</span><span class="bmcl-label">基岩版</span></li>
         </ul>
       </aside>
 
       <div class="dl-main">
+        <!-- 基岩版区 -->
+        <div id="dlBedrockPanel" class="hidden">
+          <div class="bedrock-panel">
+            <div class="bp-head">
+              <div>
+                <h3 class="dl-section-title">Minecraft 基岩版</h3>
+                <p class="bp-sub">基岩版客户端由 Microsoft Store 分发，启动器不提供安装包；已安装可直接启动，并把本地内容包导入游戏。</p>
+              </div>
+              <span class="bp-state" id="bpState">检测中…</span>
+            </div>
+            <div class="bp-actions">
+              <button class="btn btn-primary" id="bpLaunch">启动基岩版</button>
+              <button class="btn" id="bpStore">去 Microsoft Store 安装</button>
+              <button class="btn" id="bpImport">导入 .mcaddon / .mcpack / .mcworld</button>
+              <button class="btn" id="bpOpenDir">打开内容目录</button>
+            </div>
+            <p class="bp-tip" id="bpTip">导入的内容包会被解压到 <code>com.mojang</code> 下的行为包 / 资源包 / 世界目录，进入游戏即可看到。</p>
+            <div class="bp-mods" id="bpMods"></div>
+          </div>
+        </div>
         <!-- Minecraft 版本区 -->
         <div id="mcPanel">
         <div class="dl-latest card">
@@ -1275,10 +1306,19 @@
         </main>
 
         <footer class="ut-footer">
-          <button class="launch-btn" id="btnUtilLaunch">
-            <span class="lb-title">启动游戏</span>
-            <span class="lb-sub" id="utilLaunchVersion">未选择版本</span>
-          </button>
+          <div class="launch-split">
+            <button class="launch-btn" id="btnUtilLaunch">
+              <span class="lb-title">启动游戏</span>
+              <span class="lb-sub" id="utilLaunchVersion">未选择版本</span>
+            </button>
+            <button class="launch-caret" id="btnUtilLaunchMode" title="选择 Java 版 / 基岩版" aria-haspopup="menu" aria-expanded="false">
+              <svg viewBox="0 0 12 12"><path d="M2.5 4.5 6 8l3.5-3.5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
+            </button>
+          </div>
+          <div class="launch-menu launch-menu-up" id="launchModeMenuPcl" role="menu" hidden>
+            <button type="button" role="menuitem" data-mode="java" class="on">Java 版</button>
+            <button type="button" role="menuitem" data-mode="bedrock">基岩版</button>
+          </div>
           <div class="ut-footer-hint">
             <span id="utilHint">点击启动将打开「管理 → 版本」</span>
             <button class="link-btn" id="btnUtilManage">打开版本管理</button>

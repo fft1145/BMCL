@@ -38,6 +38,17 @@ contextBridge.exposeInMainWorld('bmcl', {
 
   // 游戏
   launch: (id) => ipcRenderer.invoke('game:launch', id),
+
+  // 基岩版
+  bedrock: {
+    status: () => ipcRenderer.invoke('bedrock:status'),
+    launch: () => ipcRenderer.invoke('bedrock:launch'),
+    openStore: () => ipcRenderer.invoke('bedrock:store'),
+    openDir: () => ipcRenderer.invoke('bedrock:openDir'),
+    mods: () => ipcRenderer.invoke('bedrock:mods'),
+    importPacks: () => ipcRenderer.invoke('bedrock:import'),
+    removeMod: (type, id) => ipcRenderer.invoke('bedrock:remove', type, id)
+  },
   stop: () => ipcRenderer.invoke('game:stop'),
   openGameDir: () => ipcRenderer.invoke('game:openDir'),
   scanGameDirs: () => ipcRenderer.invoke('game:scanDirs'),

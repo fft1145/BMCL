@@ -17,6 +17,7 @@ const settingsCore = require('./src/core/settings');
 const vm = require('./src/core/version-manifest');
 const installer = require('./src/core/installer');
 const launcherCore = require('./src/core/launcher');
+const bedrock = require('./src/core/bedrock');
 const updater = require('./src/core/updater');
 const crashGuard = require('./src/core/crash-guard');
 const javaCore = require('./src/core/java');
@@ -1306,6 +1307,13 @@ function registerIpc() {
     })).filter((item) => item.version);
   });
   ipcMain.handle('game:launch', (e, versionId) => launchGame(versionId));
+  ipcMain.handle('bedrock:status', () => bedrock.status());
+  ipcMain.handle('bedrock:launch', () => bedrock.launch());
+  ipcMain.handle('bedrock:store', () => bedrock.openStore());
+  ipcMain.handle('bedrock:openDir', () => bedrock.openModsDir());
+  ipcMain.handle('bedrock:mods', () => bedrock.listMods());
+  ipcMain.handle('bedrock:import', () => bedrock.pickAndImport());
+  ipcMain.handle('bedrock:remove', (e, type, id) => bedrock.removeMod(type, id));
   ipcMain.handle('game:stop', () => stopGame());
   ipcMain.handle('game:openDir', () => {
     shell.openPath(dataDirs().gameDir);

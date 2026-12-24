@@ -801,10 +801,19 @@
     resizeModel();
   }
 
-  ['#btnUtilLaunch', '#btnUtilManage'].forEach(function (sel) {
-    var b = $(sel);
-    if (b) b.addEventListener('click', openManage);
-  });
+  var utilLaunchBtn = $('#btnUtilLaunch');
+  if (utilLaunchBtn) {
+    utilLaunchBtn.addEventListener('click', function (e) {
+      if (window.__bmclLaunchMode === 'bedrock') {
+        e.stopImmediatePropagation();
+        if (window.__bmclLaunchBedrock) window.__bmclLaunchBedrock();
+        return;
+      }
+      openManage();
+    });
+  }
+  var utilManageBtn = $('#btnUtilManage');
+  if (utilManageBtn) utilManageBtn.addEventListener('click', openManage);
 
   var mgLaunch = $('#mgLaunch');
   if (mgLaunch) {
