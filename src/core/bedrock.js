@@ -157,4 +157,74 @@ function removeMod(type, id) {
   return true;
 }
 
-module.exports = { status, launch, openStore, openModsDir, listMods, importFiles, pickAndImport, removeMod, modsDir };
+/* ---------- 历史版本下载入口（社区链接，启动器不托管文件） ---------- */
+
+let localStore = null;
+
+function initStore(userDataDir) {
+  localStore = path.join(userDataDir, 'bedrock-versions.local.json');
+}
+
+function readLocal() {
+  try {
+    const raw = JSON.parse(fs.readFileSync(localStore, 'utf8'));
+    return {
+      added: Array.isArray(raw.added) ? raw.added : [],
+      hidden: Array.isArray(raw.hidden) ? raw.hidden : []
+    };
+  } catch (_) {
+    return { added: [], hidden: [] };
+  }
+}
+
+function writeLocal(data) {
+  fs.mkdirSync(path.dirname(localStore), { recursive: true });
+  fs.writeFileSync(localStore, JSON.stringify(data, null, 2), 'utf8');
+}
+
+function shippedVersions() {
+  try {
+    const raw = JSON.parse(fs.readFileSync(path.join(__dirname, 'bedrock-versions.json'), 'utf8'));
+    return Array.isArray(raw.versions) ? raw.versions : [];
+  } catch (_) {
+    return [];
+  }
+}
+
+function listDownloads() {
+  if (!localStore) return shippedVersions();
+  const local = readLocal();
+  const all = shippedVersions().concat(local.added);
+  return all.filter((v) => v && v.id && !local.hidden.includes(v.id));
+}
+
+function addDownload(entry) {
+  const version = String((entry && entry.version) || '').trim();
+  const url = String((entry && entry.url) || '').trim();
+  if (!version) throw new Error('请填写版本号');
+  if (!/^https:\/\//i.test(url)) throw new Error('下载地址必须是 https 链接');
+  if (!/\.(msixbundle|appxbundle|appx|msix)(\?|$)/i.test(url)) throw new Error('地址需要指向 .msixbundle / .appx 安装包');
+  const local = readLocal();
+  if (local.added.some((v) => v.id === version)) throw new Error('该版本已存在');
+  local.added.push({ id: version, version, url, note: String((entry && entry.note) || '手动添加'), source: 'local' });
+  writeLocal(local);
+  return true;
+}
+
+function removeDownload(id) {
+  const local = readLocal();
+  const target = String(id || '');
+  if (!target) throw new Error('缺少版本号');
+  const before = local.added.length;
+  local.added = local.added.filter((v) => v.id !== target);
+  if (local.added.length === before) {
+    if (!local.hidden.includes(target)) local.hidden.push(target);
+  }
+  writeLocal(local);
+  return true;
+}
+
+module.exports = {
+  status, launch, openStore, openModsDir, listMods, importFiles, pickAndImport, removeMod, modsDir,
+  initStore, listDownloads, addDownload, removeDownload
+};

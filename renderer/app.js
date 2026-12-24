@@ -2155,7 +2155,39 @@
         bedrockState.mods = [];
       }
       renderBedrockMods();
+      refreshBedrockDownloads();
       applyLaunchMode();
+    }
+
+    async function refreshBedrockDownloads() {
+      const listEl = $('#bpDlList');
+      if (!listEl) return;
+      let items = [];
+      try {
+        if (bmcl && bmcl.bedrock && typeof bmcl.bedrock.downloads === 'function') {
+          items = await bmcl.bedrock.downloads();
+        }
+      } catch (_) { items = []; }
+      if (!items || !items.length) {
+        listEl.innerHTML = '<p class="bp-empty">暂无收录版本。可以手动添加社区分享的安装包直链，添加后随时可移除。</p>';
+        return;
+      }
+      listEl.innerHTML = items.map((v) =>
+        '<div class="bp-item"><span class="bp-kind">' + escHtml(v.version || v.id) + '</span>' +
+        '<span class="bp-name">' + escHtml(v.note || '社区分享') + '</span>' +
+        '<button class="bp-get" data-url="' + escHtml(v.url) + '">下载</button>' +
+        '<button class="bp-del" data-id="' + escHtml(v.id) + '">移除</button></div>'
+      ).join('');
+      listEl.querySelectorAll('.bp-get').forEach((btn) => btn.addEventListener('click', async () => {
+        try { await bmcl.bedrock.openLink(btn.dataset.url); } catch (err) { toast(err.message, 'error'); }
+      }));
+      listEl.querySelectorAll('.bp-del').forEach((btn) => btn.addEventListener('click', async () => {
+        try {
+          await bmcl.bedrock.removeDownload(btn.dataset.id);
+          toast('已移除该版本', 'ok');
+          await refreshBedrockDownloads();
+        } catch (err) { toast(err.message, 'error'); }
+      }));
     }
 
     function gotoBedrock() {
@@ -2241,6 +2273,20 @@
           toast('已导入 ' + ((r.imported && r.imported.length) || 0) + ' 个内容包', 'ok');
           await refreshBedrock();
         }
+      } catch (err) { toast(err.message, 'error'); }
+    });
+    const bpDlAddBtn = $('#bpDlAdd');
+    if (bpDlAddBtn) bpDlAddBtn.addEventListener('click', async () => {
+      try {
+        await bmcl.bedrock.addDownload({
+          version: ($('#bpDlVersion') || {}).value,
+          url: ($('#bpDlUrl') || {}).value,
+          note: '手动添加'
+        });
+        if ($('#bpDlVersion')) $('#bpDlVersion').value = '';
+        if ($('#bpDlUrl')) $('#bpDlUrl').value = '';
+        toast('已添加，下载按钮已生效', 'ok');
+        await refreshBedrockDownloads();
       } catch (err) { toast(err.message, 'error'); }
     });
     refreshBedrock();

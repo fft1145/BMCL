@@ -1314,6 +1314,13 @@ function registerIpc() {
   ipcMain.handle('bedrock:mods', () => bedrock.listMods());
   ipcMain.handle('bedrock:import', () => bedrock.pickAndImport());
   ipcMain.handle('bedrock:remove', (e, type, id) => bedrock.removeMod(type, id));
+  ipcMain.handle('bedrock:downloads', () => bedrock.listDownloads());
+  ipcMain.handle('bedrock:addDownload', (e, entry) => bedrock.addDownload(entry));
+  ipcMain.handle('bedrock:removeDownload', (e, id) => bedrock.removeDownload(id));
+  ipcMain.handle('bedrock:openLink', (e, url) => {
+    if (typeof url !== 'string' || !/^https:\/\//i.test(url)) throw new Error('链接不合法');
+    return shell.openExternal(url);
+  });
   ipcMain.handle('game:stop', () => stopGame());
   ipcMain.handle('game:openDir', () => {
     shell.openPath(dataDirs().gameDir);
@@ -2025,6 +2032,7 @@ function registerIpc() {
 }
 
 app.whenReady().then(async () => {
+  bedrock.initStore(app.getPath('userData'));
   crashGuard.markSessionStart(sessionFile(), { version: APP_VERSION });
   easytier.configure({ dir: path.join(userData(), 'EasyTier'), machineId: machineId() });
   easytier.onStatus((value) => send('online:status', value));
