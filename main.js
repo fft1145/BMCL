@@ -1315,6 +1315,7 @@ function registerIpc() {
   ipcMain.handle('bedrock:import', () => bedrock.pickAndImport());
   ipcMain.handle('bedrock:remove', (e, type, id) => bedrock.removeMod(type, id));
   ipcMain.handle('bedrock:downloads', () => bedrock.listDownloads());
+  ipcMain.handle('bedrock:refresh', () => bedrock.refreshRemote());
   ipcMain.handle('bedrock:addDownload', (e, entry) => bedrock.addDownload(entry));
   ipcMain.handle('bedrock:removeDownload', (e, id) => bedrock.removeDownload(id));
   ipcMain.handle('bedrock:openLink', (e, url) => {

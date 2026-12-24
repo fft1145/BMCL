@@ -49,6 +49,7 @@ contextBridge.exposeInMainWorld('bmcl', {
     importPacks: () => ipcRenderer.invoke('bedrock:import'),
     removeMod: (type, id) => ipcRenderer.invoke('bedrock:remove', type, id),
     downloads: () => ipcRenderer.invoke('bedrock:downloads'),
+    refresh: () => ipcRenderer.invoke('bedrock:refresh'),
     addDownload: (entry) => ipcRenderer.invoke('bedrock:addDownload', entry),
     removeDownload: (id) => ipcRenderer.invoke('bedrock:removeDownload', id),
     openLink: (url) => ipcRenderer.invoke('bedrock:openLink', url)

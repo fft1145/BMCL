@@ -2275,6 +2275,15 @@
         }
       } catch (err) { toast(err.message, 'error'); }
     });
+    const bpRefreshBtn = $('#bpRefresh');
+    if (bpRefreshBtn) bpRefreshBtn.addEventListener('click', async () => {
+      try {
+        const r = await bmcl.bedrock.refresh();
+        await refreshBedrockDownloads();
+        if (r && r.ok) toast('已同步最新清单，共 ' + r.count + ' 个版本', 'ok');
+        else toast('同步失败，显示本地缓存（' + ((r && r.count) || 0) + ' 个）', 'error');
+      } catch (err) { toast(err.message, 'error'); }
+    });
     const bpDlAddBtn = $('#bpDlAdd');
     if (bpDlAddBtn) bpDlAddBtn.addEventListener('click', async () => {
       try {
@@ -2290,6 +2299,9 @@
       } catch (err) { toast(err.message, 'error'); }
     });
     refreshBedrock();
+    if (bmcl && bmcl.bedrock && typeof bmcl.bedrock.refresh === 'function') {
+      bmcl.bedrock.refresh().then(() => refreshBedrockDownloads()).catch(() => {});
+    }
     $('#btnStop').addEventListener('click', stopGame);
     $('#btnInstanceSelect').addEventListener('click', async () => {
       switchPage('download');

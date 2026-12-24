@@ -11,6 +11,7 @@ const path = require('node:path');
 const os = require('node:os');
 const { shell, dialog } = require('electron');
 const { execFile } = require('node:child_process');
+const https = require('node:https');
 
 const PKG = 'Microsoft.MinecraftUWP_8wekyb3d8bbwe';
 const STORE_URL = 'https://www.microsoft.com/store/productId/9NBLGGH2JHXJ';
@@ -159,10 +160,57 @@ function removeMod(type, id) {
 
 /* ---------- 历史版本下载入口（社区链接，启动器不托管文件） ---------- */
 
+const REMOTE_URL = 'https://bmcl26.traesite.cn/data/bedrock-versions.json';
 let localStore = null;
+let cacheFile = null;
 
 function initStore(userDataDir) {
   localStore = path.join(userDataDir, 'bedrock-versions.local.json');
+  cacheFile = path.join(userDataDir, 'bedrock-versions.cache.json');
+}
+
+function readCache() {
+  try {
+    const raw = JSON.parse(fs.readFileSync(cacheFile, 'utf8'));
+    return Array.isArray(raw.versions) ? raw.versions : [];
+  } catch (_) {
+    return [];
+  }
+}
+
+function writeCache(list) {
+  try {
+    fs.mkdirSync(path.dirname(cacheFile), { recursive: true });
+    fs.writeFileSync(cacheFile, JSON.stringify({ fetchedAt: Date.now(), versions: list }, null, 2), 'utf8');
+  } catch (_) {}
+}
+
+function getJson(url) {
+  return new Promise((resolve, reject) => {
+    const req = https.get(url, { timeout: 12000, headers: { 'user-agent': 'BMCL/3.1' } }, (res) => {
+      if (res.statusCode !== 200) { res.resume(); reject(new Error('HTTP ' + res.statusCode)); return; }
+      let buf = '';
+      res.setEncoding('utf8');
+      res.on('data', (c) => { buf += c; });
+      res.on('end', () => {
+        try { resolve(JSON.parse(buf)); } catch (e) { reject(e); }
+      });
+    });
+    req.on('timeout', () => req.destroy(new Error('请求超时')));
+    req.on('error', reject);
+  });
+}
+
+// 拉取线上最新版本清单并缓存；失败时用缓存
+async function refreshRemote() {
+  try {
+    const data = await getJson(REMOTE_URL);
+    const list = Array.isArray(data && data.versions) ? data.versions : [];
+    writeCache(list);
+    return { ok: true, count: list.length };
+  } catch (err) {
+    return { ok: false, count: readCache().length, error: err.message };
+  }
 }
 
 function readLocal() {
@@ -194,7 +242,7 @@ function shippedVersions() {
 function listDownloads() {
   if (!localStore) return shippedVersions();
   const local = readLocal();
-  const all = shippedVersions().concat(local.added);
+  const all = shippedVersions().concat(readCache()).concat(local.added);
   return all.filter((v) => v && v.id && !local.hidden.includes(v.id));
 }
 
@@ -226,5 +274,5 @@ function removeDownload(id) {
 
 module.exports = {
   status, launch, openStore, openModsDir, listMods, importFiles, pickAndImport, removeMod, modsDir,
-  initStore, listDownloads, addDownload, removeDownload
+  initStore, listDownloads, addDownload, removeDownload, refreshRemote
 };
