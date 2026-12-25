@@ -1007,6 +1007,13 @@
               <label class="option-row"><span>房号</span><input id="scaffoldCodeOut" readonly></label>
               <label class="option-row"><span>连接地址</span><input id="scaffoldAddress" readonly></label>
             </div>
+            <div class="lobby-members-head">
+              <b>房间成员</b>
+              <span class="hint" id="scaffoldMemberCount">0 人</span>
+              <button class="btn btn-sm" id="btnScaffoldMembers" type="button">刷新成员</button>
+            </div>
+            <div class="lobby-members" id="scaffoldMembers"><p class="hint">连接后显示房间成员。</p></div>
+            <p class="hint hidden" id="scaffoldGamePlayers"></p>
             <div class="row">
               <button class="btn btn-sm btn-primary" id="btnScaffoldCopy">复制房号</button>
               <button class="btn btn-sm" id="btnScaffoldStop">断开</button>
@@ -1046,6 +1053,12 @@
               <label class="option-row"><span>大厅编号</span><input id="onlineCode" readonly></label>
               <label class="option-row"><span>连接地址</span><input id="onlineAddress" readonly></label>
             </div>
+            <div class="lobby-members-head">
+              <b>房间成员</b>
+              <span class="hint" id="onlineMemberCount">0 人</span>
+              <button class="btn btn-sm" id="btnOnlineMembers" type="button">刷新成员</button>
+            </div>
+            <div class="lobby-members" id="onlineMembers"><p class="hint">连接后显示房间成员。</p></div>
             <div class="row">
               <button class="btn btn-sm btn-primary" id="btnOnlineCopy">复制编号</button>
               <button class="btn btn-sm" id="btnOnlineStop">断开联机</button>

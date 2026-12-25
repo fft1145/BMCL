@@ -28,7 +28,12 @@ let machineId = 'bmcl';
 let child = null;
 let scfServer = null;
 let sockets = new Set();
-let state = { status: 'idle', mode: '', progress: 0, message: '', code: '', address: '', port: 0, players: [] };
+let watcher = null;
+let selfName = '';
+let state = {
+  status: 'idle', mode: '', progress: 0, message: '', code: '', address: '', port: 0,
+  players: [], members: [], memberError: ''
+};
 const listeners = new Set();
 
 function configure(options = {}) {
@@ -247,7 +252,11 @@ function launch(args, dir) {
       }
       if (child === proc) {
         child = null;
-        emit({ status: 'idle', mode: '', code: '', address: '', port: 0, players: [], message: '' });
+        stopWatcher();
+        emit({
+          status: 'idle', mode: '', code: '', address: '', port: 0,
+          players: [], members: [], memberError: '', message: ''
+        });
       }
     });
     setTimeout(() => {
@@ -259,17 +268,48 @@ function launch(args, dir) {
 }
 
 function stop() {
+  stopWatcher();
   stopScfServer();
   if (!child) {
     if (state.status !== 'idle') {
-      emit({ status: 'idle', mode: '', code: '', address: '', port: 0, progress: 0, players: [], message: '' });
+      emit({
+        status: 'idle', mode: '', code: '', address: '', port: 0, progress: 0,
+        players: [], members: [], memberError: '', message: ''
+      });
     }
     return;
   }
   const target = child;
   child = null;
   try { target.kill(); } catch { /* 进程可能已退出 */ }
-  emit({ status: 'idle', mode: '', code: '', address: '', port: 0, progress: 0, players: [], message: '' });
+  emit({
+    status: 'idle', mode: '', code: '', address: '', port: 0, progress: 0,
+    players: [], members: [], memberError: '', message: ''
+  });
+}
+
+// ===== 房间成员 =====
+function stopWatcher() {
+  if (watcher) {
+    watcher.stop();
+    watcher = null;
+  }
+}
+
+function startWatcher(dir, rpcPort, role, ip) {
+  stopWatcher();
+  watcher = easytier.watchMembers({
+    dir,
+    rpcPort,
+    self: { name: selfName || '我', role, ip: ip || '' },
+    isActive: () => Boolean(child),
+    onUpdate: (members, error) => emit({ members, memberError: error || '' })
+  });
+}
+
+async function refreshMembers() {
+  if (!watcher) return state.members || [];
+  return watcher.refresh();
 }
 
 function runCli(dir, rpcPort, args, timeoutMs) {
@@ -398,7 +438,8 @@ async function host(port, username) {
     throw new Error('端口必须是 1-65535 之间的整数');
   }
   stop();
-  emit({ status: 'preparing', mode: 'host', progress: 0, message: '正在准备互通大厅…' });
+  emit({ status: 'preparing', mode: 'host', progress: 0, message: '正在准备互通大厅…', members: [], memberError: '' });
+  selfName = String(username || '').trim() || '我';
   try {
     const dir = await easytier.ensureCore();
     const scfPort = await freePort();
@@ -439,6 +480,7 @@ async function host(port, username) {
       port: mcPort,
       players: []
     });
+    startWatcher(dir, rpcPort, 'host', HOST_IP);
     return { code: room.code, address: HOST_IP + ':' + mcPort, port: mcPort, host: username || '' };
   } catch (err) {
     stop();
@@ -452,7 +494,8 @@ async function join(code, username) {
   const room = parseRoomCode(code);
   if (!room.ok) throw new Error(room.message);
   stop();
-  emit({ status: 'preparing', mode: 'join', progress: 0, message: '正在准备互通大厅…' });
+  emit({ status: 'preparing', mode: 'join', progress: 0, message: '正在准备互通大厅…', members: [], memberError: '' });
+  selfName = String(username || '').trim() || '我';
   try {
     const dir = await easytier.ensureCore();
     const rpcPort = await freePort();
@@ -494,6 +537,7 @@ async function join(code, username) {
       host: target.ip + ':' + mcPort,
       players: []
     });
+    startWatcher(dir, rpcPort, 'member', '');
     return {
       code: room.code,
       address: '127.0.0.1:' + localMcPort,
@@ -520,6 +564,7 @@ module.exports = {
   host,
   join,
   stop,
+  refreshMembers,
   // 供单元测试验证协议帧，运行期由 host/join 内部调用
   buildFrame,
   buildResponse,

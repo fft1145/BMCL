@@ -1616,6 +1616,7 @@ function registerIpc() {
     return { ok: true };
   });
   ipcMain.handle('online:status', () => easytier.getState());
+  ipcMain.handle('online:members', () => easytier.refreshMembers());
 
   // ===== 跨启动器互通大厅 =====
   ipcMain.handle('online:scaffoldJoin', async (e, code) => {
@@ -1631,6 +1632,7 @@ function registerIpc() {
     return { ok: true };
   });
   ipcMain.handle('online:scaffoldStatus', () => scaffolding.getState());
+  ipcMain.handle('online:scaffoldMembers', () => scaffolding.refreshMembers());
 
   // ===== 服务端下载与一键开服 =====
   ipcMain.handle('server:versions', () => serverCore.listVersions());

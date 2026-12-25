@@ -20,6 +20,8 @@
     repair: null,
     msLogin: null,
     instanceId: '',
+    onlineStatus: null,
+    scaffoldStatus: null,
     versionShown: { release: 200, snapshot: 200, old: 200, april: 200 }
   };
 
@@ -1857,7 +1859,35 @@
   }
 
   // ===== 陶瓦联机 =====
+  function memberRoleLabel(member) {
+    return member.role === 'host' ? '房主' : '成员';
+  }
+
+  function renderLobbyMembers(boxSelector, countSelector, s) {
+    const box = $(boxSelector);
+    if (!box) return;
+    const members = (s && s.members) || [];
+    const count = $(countSelector);
+    if (count) count.textContent = members.length + ' 人';
+    if (!members.length) {
+      const message = (s && s.memberError)
+        ? '读取成员失败：' + s.memberError
+        : (s && s.status === 'preparing' ? '正在连接，稍后显示成员…' : '还没有检测到其他成员');
+      box.innerHTML = '<p class="hint">' + esc(message) + '</p>';
+      return;
+    }
+    box.innerHTML = members.map((m) => {
+      const meta = [m.ip || '', m.tunnel, m.latency != null ? m.latency + ' ms' : ''].filter(Boolean).join(' · ');
+      return '<div class="lm-item' + (m.self ? ' self' : '') + '">' +
+        '<span class="lm-badge' + (m.role === 'host' ? '' : ' member') + '">' + memberRoleLabel(m) + '</span>' +
+        '<span class="lm-name" title="' + esc(m.name) + '">' + esc(m.name) + (m.self ? '（我）' : '') + '</span>' +
+        '<span class="lm-meta">' + esc(meta || '—') + '</span>' +
+      '</div>';
+    }).join('');
+  }
+
   function renderOnlineStatus(s) {
+    state.onlineStatus = s;
     const card = $('#onlineStatusCard');
     if (!card) return;
     const status = (s && s.status) || 'idle';
@@ -1877,6 +1907,7 @@
     $('#btnLobbyJoin').disabled = preparing;
     $('#btnLobbyCreate').disabled = preparing;
     $('#btnOnlineCopy').disabled = !s.code;
+    renderLobbyMembers('#onlineMembers', '#onlineMemberCount', s);
   }
 
   async function joinLobby() {
@@ -2009,6 +2040,7 @@
 
   // ===== 跨启动器互通大厅 =====
   function renderScaffoldStatus(s) {
+    state.scaffoldStatus = s;
     const card = $('#scaffoldStatusCard');
     if (!card) return;
     const status = (s && s.status) || 'idle';
@@ -2028,6 +2060,13 @@
     $('#btnScaffoldJoin').disabled = busy;
     $('#btnScaffoldCreate').disabled = busy;
     $('#btnScaffoldCopy').disabled = !s.code;
+    renderLobbyMembers('#scaffoldMembers', '#scaffoldMemberCount', s);
+    const gameEl = $('#scaffoldGamePlayers');
+    if (gameEl) {
+      const names = ((s && s.players) || []).map((item) => item && item.name).filter(Boolean);
+      gameEl.classList.toggle('hidden', !names.length);
+      gameEl.textContent = names.length ? '已进入游戏：' + names.join('、') : '';
+    }
   }
 
   async function joinScaffold() {
@@ -2970,6 +3009,19 @@
     $('#btnOnlineStop').addEventListener('click', async () => {
       try { await bmcl.onlineStop(); toast('已断开联机', 'ok'); } catch (err) { toast(err.message, 'error'); }
     });
+    $('#btnOnlineMembers').addEventListener('click', async () => {
+      const btn = $('#btnOnlineMembers');
+      btn.disabled = true;
+      try {
+        const members = await bmcl.onlineMembers();
+        renderOnlineStatus(Object.assign({ status: 'running' }, state.onlineStatus || {}, { members, memberError: '' }));
+        toast('成员列表已刷新', 'ok');
+      } catch (err) {
+        toast('刷新成员失败：' + err.message, 'error');
+      } finally {
+        btn.disabled = false;
+      }
+    });
 
     // 跨启动器互通大厅
     $('#btnScaffoldClear').addEventListener('click', () => { $('#scaffoldCode').value = ''; });
@@ -2991,6 +3043,19 @@
     });
     $('#btnScaffoldStop').addEventListener('click', async () => {
       try { await bmcl.onlineScaffoldStop(); toast('已断开互通大厅', 'ok'); } catch (err) { toast(err.message, 'error'); }
+    });
+    $('#btnScaffoldMembers').addEventListener('click', async () => {
+      const btn = $('#btnScaffoldMembers');
+      btn.disabled = true;
+      try {
+        const members = await bmcl.onlineScaffoldMembers();
+        renderScaffoldStatus(Object.assign({ status: 'running' }, state.scaffoldStatus || {}, { members, memberError: '' }));
+        toast('成员列表已刷新', 'ok');
+      } catch (err) {
+        toast('刷新成员失败：' + err.message, 'error');
+      } finally {
+        btn.disabled = false;
+      }
     });
 
     // 开服
@@ -3142,6 +3207,7 @@
     bmcl.onOnlineStatus((s) => renderOnlineStatus(s));
     bmcl.onlineStatus().then(renderOnlineStatus).catch(() => {});
     bmcl.onOnlineScaffoldStatus((s) => renderScaffoldStatus(s));
+    bmcl.onlineScaffoldStatus().then(renderScaffoldStatus).catch(() => {});
     bmcl.onlineScaffoldStatus().then(renderScaffoldStatus).catch(() => {});
     bmcl.onServerStatus((s) => renderServerStatus(s));
     bmcl.onServerLog((entry) => appendServerLog(entry));

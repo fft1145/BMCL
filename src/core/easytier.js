@@ -20,7 +20,14 @@ const ET_URL = 'https://github.com/EasyTier/EasyTier/releases/download/v' + ET_V
 let baseDir = '';
 let machineId = 'bmcl';
 let child = null;
-let state = { status: 'idle', mode: '', progress: 0, message: '', code: '', address: '', port: 0 };
+let watcher = null;
+let selfName = '';
+let selfRole = 'member';
+let selfIp = '';
+let state = {
+  status: 'idle', mode: '', progress: 0, message: '', code: '', address: '', port: 0,
+  members: [], memberError: ''
+};
 const listeners = new Set();
 
 function configure(options = {}) {
@@ -138,15 +145,208 @@ function freePort() {
   });
 }
 
+// ===== 房间成员：通过 easytier-cli 读取当前网络里的节点 =====
+function runCli(dir, rpcPort, args, timeoutMs) {
+  return new Promise((resolve, reject) => {
+    execFile(path.join(dir, 'easytier-cli.exe'), ['--rpc-portal', '127.0.0.1:' + rpcPort].concat(args), {
+      timeout: timeoutMs || 6000,
+      windowsHide: true,
+      maxBuffer: 8 * 1024 * 1024
+    }, (err, stdout, stderr) => {
+      if (err) {
+        reject(new Error(String(stderr || err.message).trim() || '读取房间成员失败'));
+        return;
+      }
+      resolve(String(stdout || ''));
+    });
+  });
+}
+
+function parsePeerList(text) {
+  const raw = String(text || '').trim();
+  if (!raw) return [];
+  const start = raw.indexOf('[');
+  const end = raw.lastIndexOf(']');
+  try {
+    if (start >= 0 && end > start) {
+      const data = JSON.parse(raw.slice(start, end + 1));
+      return Array.isArray(data) ? data : [];
+    }
+    const data = JSON.parse(raw);
+    if (Array.isArray(data)) return data;
+    if (data && Array.isArray(data.peers)) return data.peers;
+  } catch { /* 输出不是 JSON 时当作暂时不可用 */ }
+  return [];
+}
+
+function peerIpv4(peer) {
+  const routes = Array.isArray(peer && peer.routes) ? peer.routes : [];
+  for (const route of routes) {
+    const value = route && (route.ipv4_addr || route.ipv4Addr || route.ipv4);
+    const ip = String(value || '').split('/')[0].trim();
+    if (net.isIPv4(ip)) return ip;
+  }
+  let value = peer && (peer.ipv4 || peer.ipv4_addr || peer.ipv4Addr);
+  if (Array.isArray(value)) value = value[0];
+  const ip = String(value || '').split('/')[0].split(':')[0].trim();
+  return net.isIPv4(ip) ? ip : '';
+}
+
+function peerLatency(peer) {
+  const conns = Array.isArray(peer && peer.conns) ? peer.conns : [];
+  for (const conn of conns) {
+    const value = Number(conn && (conn.latency_ms != null ? conn.latency_ms : conn.latencyMs));
+    if (Number.isFinite(value) && value > 0) return Math.round(value);
+  }
+  const fallback = Number(peer && (peer.latency_ms != null ? peer.latency_ms : peer.latencyMs));
+  return Number.isFinite(fallback) && fallback > 0 ? Math.round(fallback) : null;
+}
+
+function peerTunnel(peer) {
+  const conns = Array.isArray(peer && peer.conns) ? peer.conns : [];
+  const types = conns.map((conn) => String((conn && (conn.conn_type || conn.tunnel_type || conn.type)) || '').toLowerCase());
+  if (types.some((t) => t.includes('relay'))) return '中继';
+  if (types.some((t) => t.includes('p2p') || t.includes('direct'))) return '直连';
+  const first = types.filter(Boolean)[0];
+  return first ? first.toUpperCase() : '';
+}
+
+function memberFromPeer(peer, index) {
+  const hostname = String((peer && peer.hostname) || '').trim();
+  let role = 'member';
+  let name = hostname;
+  const tagged = hostname.match(/^([HJ])\|(.+)$/i);
+  if (tagged) {
+    role = tagged[1].toUpperCase() === 'H' ? 'host' : 'member';
+    name = tagged[2].trim();
+  } else if (hostname.startsWith('scaffolding-mc-server-')) {
+    role = 'host';
+    name = '房主';
+  }
+  const ip = peerIpv4(peer);
+  const id = String((peer && (peer.peer_id != null ? peer.peer_id : peer.peerId)) || ('peer-' + index));
+  if (!name && !ip) return null;
+  return {
+    id,
+    name: name || 'Peer ' + id.slice(0, 6),
+    role,
+    ip,
+    latency: peerLatency(peer),
+    tunnel: peerTunnel(peer),
+    self: false
+  };
+}
+
+/** 读取当前房间里的节点（含本机），供联机面板显示成员 */
+async function collectMembers(dir, rpcPort, options = {}) {
+  const members = [];
+  const me = options.self || {};
+  if (me.name) {
+    members.push({
+      id: 'self',
+      name: me.name,
+      role: me.role === 'host' ? 'host' : 'member',
+      ip: me.ip || '',
+      latency: null,
+      tunnel: '',
+      self: true
+    });
+  }
+  let peers = [];
+  try {
+    peers = parsePeerList(await runCli(dir, rpcPort, ['-o', 'json', 'peer']));
+  } catch (err) {
+    err.members = members;
+    throw err;
+  }
+  peers.forEach((peer, index) => {
+    const item = memberFromPeer(peer, index);
+    if (!item) return;
+    if (!item.ip && !String((peer && peer.hostname) || '').trim()) return;
+    members.push(item);
+  });
+  // 房主排最前，其次是自己，其余按名称排序
+  members.sort((a, b) => {
+    if (a.role !== b.role) return a.role === 'host' ? -1 : 1;
+    if (a.self !== b.self) return a.self ? -1 : 1;
+    return String(a.name).localeCompare(String(b.name));
+  });
+  return members;
+}
+
+/**
+ * 定时轮询成员列表，变化时才回调。
+ * @returns {{stop: Function, refresh: () => Promise<Array>}}
+ */
+function watchMembers(options) {
+  let timer = null;
+  let lastKey = '';
+  let lastMembers = [];
+  const pull = async () => {
+    const members = await collectMembers(options.dir, options.rpcPort, { self: options.self });
+    lastMembers = members;
+    const key = JSON.stringify(members);
+    if (key !== lastKey) {
+      lastKey = key;
+      options.onUpdate(members, '');
+    }
+    return members;
+  };
+  const tick = async () => {
+    if (options.isActive && !options.isActive()) return;
+    try {
+      await pull();
+    } catch (err) {
+      options.onUpdate(err.members || lastMembers, err.message);
+    }
+  };
+  tick();
+  timer = setInterval(tick, options.interval || 5000);
+  if (timer.unref) timer.unref();
+  return {
+    stop() {
+      if (timer) clearInterval(timer);
+      timer = null;
+    },
+    refresh: pull
+  };
+}
+
+function stopWatcher() {
+  if (watcher) {
+    watcher.stop();
+    watcher = null;
+  }
+}
+
+function startWatcher(dir, rpcPort) {
+  stopWatcher();
+  watcher = watchMembers({
+    dir,
+    rpcPort,
+    self: { name: selfName, role: selfRole, ip: selfIp },
+    isActive: () => Boolean(child),
+    onUpdate: (members, error) => emit({ members, memberError: error || '' })
+  });
+}
+
+async function refreshMembers() {
+  if (!watcher) return state.members || [];
+  return watcher.refresh();
+}
+
 function stop() {
+  stopWatcher();
   if (!child) {
-    if (state.status !== 'idle') emit({ status: 'idle', mode: '', code: '', address: '', port: 0, message: '' });
+    if (state.status !== 'idle') {
+      emit({ status: 'idle', mode: '', code: '', address: '', port: 0, message: '', members: [], memberError: '' });
+    }
     return;
   }
   const target = child;
   child = null;
   try { target.kill(); } catch { /* 进程可能已退出 */ }
-  emit({ status: 'idle', mode: '', code: '', address: '', port: 0, progress: 0, message: '' });
+  emit({ status: 'idle', mode: '', code: '', address: '', port: 0, progress: 0, message: '', members: [], memberError: '' });
 }
 
 function launch(args, dir) {
@@ -176,7 +376,8 @@ function launch(args, dir) {
       }
       if (child === proc) {
         child = null;
-        emit({ status: 'idle', mode: '', code: '', address: '', port: 0, message: '' });
+        stopWatcher();
+        emit({ status: 'idle', mode: '', code: '', address: '', port: 0, message: '', members: [], memberError: '' });
       }
     });
     setTimeout(() => {
@@ -190,7 +391,10 @@ function launch(args, dir) {
 /** 加入陶瓦大厅，返回本地转发端口 */
 async function join(room, username) {
   stop();
-  emit({ status: 'preparing', mode: 'join', progress: 0, message: '正在准备陶瓦联机…' });
+  emit({ status: 'preparing', mode: 'join', progress: 0, message: '正在准备陶瓦联机…', members: [], memberError: '' });
+  selfName = String(username || '').trim() || '我';
+  selfRole = 'member';
+  selfIp = '';
   const dir = await ensureCore();
   const localPort = await freePort();
   const rpcPort = await freePort();
@@ -205,6 +409,7 @@ async function join(room, username) {
     address: '127.0.0.1:' + localPort,
     port: localPort
   });
+  startWatcher(dir, rpcPort);
   return { code: room.code, address: '127.0.0.1:' + localPort, port: localPort };
 }
 
@@ -214,7 +419,10 @@ async function host(port, username) {
   const networkName = terracotta.generateRoomCode(port);
   const decoded = terracotta.parseRoomCode(networkName);
   if (!decoded.ok) throw new Error('生成大厅编号失败');
-  emit({ status: 'preparing', mode: 'host', progress: 0, message: '正在准备陶瓦联机…' });
+  emit({ status: 'preparing', mode: 'host', progress: 0, message: '正在准备陶瓦联机…', members: [], memberError: '' });
+  selfName = String(username || '').trim() || '我';
+  selfRole = 'host';
+  selfIp = '10.144.144.1';
   const dir = await ensureCore();
   const rpcPort = await freePort();
   const args = terracotta.buildHostArgs(port, decoded.networkName, decoded.networkSecret,
@@ -229,6 +437,7 @@ async function host(port, username) {
     address: '10.144.144.1:' + port,
     port
   });
+  startWatcher(dir, rpcPort);
   return { code: decoded.code, address: '10.144.144.1:' + port, port };
 }
 
@@ -239,5 +448,8 @@ module.exports = {
   ensureCore,
   join,
   host,
-  stop
+  stop,
+  collectMembers,
+  watchMembers,
+  refreshMembers
 };

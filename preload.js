@@ -101,12 +101,14 @@ contextBridge.exposeInMainWorld('bmcl', {
   onlineHost: (port) => ipcRenderer.invoke('online:host', port),
   onlineStop: () => ipcRenderer.invoke('online:stop'),
   onlineStatus: () => ipcRenderer.invoke('online:status'),
+  onlineMembers: () => ipcRenderer.invoke('online:members'),
 
   // 跨启动器互通大厅
   onlineScaffoldJoin: (code) => ipcRenderer.invoke('online:scaffoldJoin', code),
   onlineScaffoldHost: (port) => ipcRenderer.invoke('online:scaffoldHost', port),
   onlineScaffoldStop: () => ipcRenderer.invoke('online:scaffoldStop'),
   onlineScaffoldStatus: () => ipcRenderer.invoke('online:scaffoldStatus'),
+  onlineScaffoldMembers: () => ipcRenderer.invoke('online:scaffoldMembers'),
   onOnlineScaffoldStatus: (handler) => on('online:scaffoldStatus', handler),
 
   // 服务端下载与一键开服
