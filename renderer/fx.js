@@ -40,7 +40,12 @@
     node.className = 'toast' + (type ? ' ' + type : '');
     node.textContent = message;
     wrap.appendChild(node);
-    setTimeout(() => node.remove(), 3200);
+    setTimeout(() => {
+      node.style.opacity = '0';
+      node.style.transform = 'translateY(6px)';
+      node.style.transition = 'opacity .2s ease, transform .2s ease';
+      setTimeout(() => node.remove(), 240);
+    }, 3200);
   }
 
   function fmt(seconds) {

@@ -19,8 +19,6 @@
   --lg-rim-c:rgba(255,236,214,.55);
   --lg-inner:rgba(120,180,255,.20);
   --lg-shadow:rgba(11,91,203,.42);
-  --lg-band-fringe:rgba(96,164,255,.34);
-  --lg-band-core:rgba(255,255,255,.96);
   --lg-hot:rgba(255,255,255,.34);
   --lg-grain:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='120' height='120'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='2' stitchTiles='stitch'/><feColorMatrix type='saturate' values='0'/></filter><rect width='120' height='120' filter='url(%23n)' opacity='.16'/></svg>");
 }
@@ -36,8 +34,6 @@ body.theme-bmcl{
   --lg-rim-c:rgba(214,255,190,.22);
   --lg-inner:rgba(140,220,104,.16);
   --lg-shadow:rgba(0,0,0,.86);
-  --lg-band-fringe:rgba(190,255,160,.20);
-  --lg-band-core:rgba(255,255,255,.38);
   --lg-hot:rgba(160,235,130,.22);
 }
 
@@ -92,18 +88,12 @@ body:not(.lg-off) :is(.card,.notice-card,.fx-card,.version-group,.dash-card,.ac-
   .reco-item,.quick-item,.bmcl-quick-item,.version-item,.ap-item):hover{
   background:
     var(--lg-grain),
-    linear-gradient(115deg,
-      rgba(255,255,255,0) 40%,
-      var(--lg-band-fringe) 46.5%,
-      var(--lg-band-core) 50%,
-      var(--lg-band-fringe) 53.5%,
-      rgba(255,255,255,0) 60%),
     radial-gradient(190px circle at var(--lg-x) var(--lg-y),
       var(--lg-hot), rgba(255,255,255,0) 72%),
     linear-gradient(135deg,var(--lg-fill-a),var(--lg-fill-b)) !important;
-  background-size:120px 120px,220% 220%,100% 100%,100% 100%;
-  background-position:0 0,var(--lg-x) var(--lg-y),0 0,0 0;
-  background-repeat:repeat,no-repeat,no-repeat,no-repeat;
+  background-size:120px 120px,100% 100%,100% 100%;
+  background-position:0 0,0 0,0 0;
+  background-repeat:repeat,no-repeat,no-repeat;
   border-color:var(--lg-edge) !important;
   /* 第一条是通用回退，第二条用 SVG 位移滤镜做真实折射（不支持时自动丢弃） */
   -webkit-backdrop-filter:blur(18px) saturate(185%) brightness(1.04);
