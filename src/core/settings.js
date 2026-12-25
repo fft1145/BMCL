@@ -22,6 +22,7 @@ const DEFAULTS = {
   // ===== 2.3.0 新增 =====
   javaDirs: [],              // Java 环境目录（只存目录，不存 Java 本体）
   javaList: [],              // 扫描到的 Java 列表缓存
+  javaMajorDirs: { 8: '', 17: '', 21: '', 25: '' }, // 分大版本的 Java 目录（Java 8/17/21/25）
   themePreset: 'default',    // default | midnight | ocean | sakura | forest | custom
   customTheme: {             // themePreset=custom 时生效
     bg: '#fbfbfb',
@@ -62,6 +63,17 @@ const DEFAULTS = {
 
 const LANGUAGES = ['auto', 'zh-CN', 'zh-TW', 'zh-HK', 'en-US', 'en-GB', 'en-AU', 'ja-JP', 'de-DE'];
 const VERSION_KEYS = ['memoryMB', 'javaPath', 'playerName', 'versionIsolation'];
+const JAVA_MAJORS = [8, 17, 21, 25];
+
+function normalizeJavaMajorDirs(input) {
+  const src = input && typeof input === 'object' ? input : {};
+  const out = {};
+  for (const major of JAVA_MAJORS) {
+    const value = src[major] != null ? src[major] : src[String(major)];
+    out[major] = typeof value === 'string' ? value.trim() : '';
+  }
+  return out;
+}
 
 function normalizeVersionSettings(input) {
   const src = input && typeof input === 'object' ? input : {};
@@ -136,6 +148,7 @@ function normalize(input) {
     ? out.javaDirs.filter((d) => typeof d === 'string' && d.trim()).map((d) => d.trim())
     : [];
   out.javaList = Array.isArray(out.javaList) ? out.javaList.filter((j) => j && j.path) : [];
+  out.javaMajorDirs = normalizeJavaMajorDirs(out.javaMajorDirs);
   out.themePreset = ['default', 'midnight', 'ocean', 'sakura', 'forest', 'custom'].includes(out.themePreset)
     ? out.themePreset
     : 'default';
@@ -181,7 +194,9 @@ module.exports = {
   DEFAULTS,
   LANGUAGES,
   VERSION_KEYS,
+  JAVA_MAJORS,
   normalize,
+  normalizeJavaMajorDirs,
   load,
   save,
   forVersion,

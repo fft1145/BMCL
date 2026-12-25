@@ -402,6 +402,89 @@ async function modrinthVersions(projectId, gameVersion, options = {}) {
   });
 }
 
+/** 获取项目详情（简介正文、画廊、分类等），用于详情页 */
+async function modrinthProject(projectId, options = {}) {
+  const fetchImpl = options.fetchImpl || globalThis.fetch;
+  if (!projectId) throw new Error('缺少模组 ID');
+  const res = await fetchImpl(MODRINTH_API + '/project/' + encodeURIComponent(projectId), { headers: MODRINTH_HEADERS });
+  if (!res.ok) throw new Error('获取项目详情失败 HTTP ' + res.status);
+  const p = await res.json();
+  const license = p.license || {};
+  return {
+    id: p.id || String(projectId),
+    slug: p.slug || '',
+    source: 'modrinth',
+    title: p.title || '',
+    author: '',
+    description: p.description || '',
+    body: p.body || '',
+    iconUrl: p.icon_url || '',
+    downloads: p.downloads || 0,
+    followers: p.followers || 0,
+    categories: p.categories || [],
+    gameVersions: p.game_versions || [],
+    loaders: p.loaders || [],
+    license: license.id || license.name || '',
+    webUrl: p.slug ? 'https://modrinth.com/' + (p.project_type || 'mod') + '/' + p.slug : '',
+    sourceUrl: p.source_url || '',
+    issuesUrl: p.issues_url || '',
+    published: p.published || p.date_created || '',
+    updated: p.updated || p.date_modified || '',
+    gallery: (p.gallery || []).map((g) => ({ url: g.url, title: g.title || g.description || '' }))
+  };
+}
+
+/** 获取项目详情（简介正文、截图、分类等），用于详情页 */
+async function curseForgeProject(projectId, options = {}) {
+  if (!projectId) throw new Error('缺少项目 ID');
+  const data = await curseForgeGet('/mods/' + encodeURIComponent(projectId), {}, options);
+  const p = data.data || {};
+  let body = '';
+  try {
+    const desc = await curseForgeGet('/mods/' + encodeURIComponent(projectId) + '/description', {}, options);
+    body = (desc && desc.data) || '';
+  } catch (_) { /* 简介拉取失败时用 summary 兜底 */ }
+  const logo = p.logo || {};
+  const links = p.links || {};
+  return {
+    id: String(p.id || projectId),
+    slug: p.slug || '',
+    source: 'curseforge',
+    title: p.name || '',
+    author: (p.authors || []).map((a) => a.name).filter(Boolean).join(', '),
+    description: p.summary || '',
+    body: body || p.summary || '',
+    iconUrl: logo.thumbnailUrl || logo.url || '',
+    downloads: p.downloadCount || 0,
+    followers: p.thumbsUpCount || 0,
+    categories: (p.categories || []).map((c) => c.name),
+    gameVersions: [],
+    loaders: [],
+    license: '',
+    webUrl: links.websiteUrl || '',
+    sourceUrl: links.sourceUrl || '',
+    issuesUrl: links.issuesUrl || '',
+    published: p.dateCreated || '',
+    updated: p.dateModified || '',
+    gallery: (p.screenshots || []).map((s) => ({ url: s.url || s.thumbnailUrl || '', title: s.title || s.description || '' }))
+  };
+}
+
+async function projectDetail(source, projectId, options = {}) {
+  if (!projectId) throw new Error('缺少项目 ID');
+  if (source === 'modrinth') return modrinthProject(projectId, options);
+  try {
+    return await curseForgeProject(projectId, options);
+  } catch (err) {
+    const msg = (err && err.message) || String(err);
+    // CurseForge 的数字项目 ID 在 Modrinth 上不存在，只有 slug 才回退
+    if (/403|401|invalid|missing/i.test(msg) && !/^\d+$/.test(String(projectId))) {
+      return modrinthProject(projectId, options);
+    }
+    throw err;
+  }
+}
+
 // ===== CurseForge =====
 // PCL2 CE 的公开客户端 Key（源码中通过 Secrets 注入，这里作为默认值，可在设置里覆盖）
 const CURSEFORGE_DEFAULT_KEY = '$2a$10$TK3CR9laZ1oUb51B1rXZJ.UQ.bLHZGEZ8Y86nbMacMf1rorvdkBWG';
@@ -592,9 +675,12 @@ module.exports = {
   downloadSkin,
   modrinthSearch,
   modrinthVersions,
+  modrinthProject,
   curseForgeSearch,
   curseForgeFiles,
   curseForgeFileUrl,
+  curseForgeProject,
+  projectDetail,
   searchProjects,
   projectFiles,
   installMod,

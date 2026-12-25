@@ -172,6 +172,10 @@ html.fx-themed.fx-dark body{background:var(--fx-bg)!important}
 .fx-java-main{flex:1;min-width:0}
 .fx-java-path{font-size:12px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .fx-java.on{border-color:var(--blue);box-shadow:0 0 0 1px var(--blue-soft)}
+.fx-java-majors{display:flex;flex-direction:column;gap:8px}
+.fx-java-major{display:flex;align-items:center;gap:10px;padding:9px 12px;border:1px solid var(--line);border-radius:4px;background:var(--card-2)}
+.fx-java-major-dir{font-size:12.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.fx-java-major-actions{display:flex;gap:6px;flex:0 0 auto}
 
 @media (max-width:1100px){
   .fx-look{grid-template-columns:1fr}

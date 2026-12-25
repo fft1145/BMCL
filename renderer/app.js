@@ -16,6 +16,7 @@
     accounts: [],
     activeAccount: null,
     modResults: [],
+    modDetail: null,
     repair: null,
     msLogin: null,
     instanceId: '',
@@ -694,6 +695,7 @@
       const el = $(sel);
       if (el) el.classList.toggle('hidden', sel !== target);
     });
+    if (target !== '#modPanel' && state.modDetail) closeModDetail();
   }
 
   function currentVersionId() {
@@ -1296,6 +1298,7 @@
     const meta = modMeta(type);
     state.modType = MOD_TYPE_META[type] ? type : 'mod';
     state.modOffset = 0;
+    if (state.modDetail) closeModDetail();
     if ($('#modPanelTitle')) $('#modPanelTitle').textContent = meta.title + '下载';
     if ($('#modInstalledTitle')) $('#modInstalledTitle').textContent = meta.instTitle;
     if ($('#modSearch')) $('#modSearch').placeholder = meta.placeholder;
@@ -1367,7 +1370,7 @@
       return;
     }
     $('#modResults').innerHTML = list.map((m) => {
-      return '<div class="mod-item">' +
+      return '<div class="mod-item mod-item-click" data-moddetail="' + esc(m.id) + '" data-src="' + esc(m.source || 'curseforge') + '" data-ptype="' + esc(m.projectType || 'mod') + '">' +
         (m.iconUrl ? '<img class="mod-icon" src="' + esc(m.iconUrl) + '" alt="" loading="lazy">' : '<div class="mod-icon"></div>') +
         '<div class="mod-info">' +
           '<div class="mod-title">' + esc(m.title) + '</div>' +
@@ -1377,7 +1380,7 @@
         '</div>' +
         '<div class="mod-actions">' +
           '<button class="btn btn-sm btn-primary" data-modinstall="' + esc(m.id) + '" data-src="' + esc(m.source || 'curseforge') + '" data-ptype="' + esc(m.projectType || 'mod') + '">安装</button>' +
-          '<button class="btn btn-sm" data-modview="' + esc(m.id) + '" data-src="' + esc(m.source || 'curseforge') + '" data-ptype="' + esc(m.projectType || 'mod') + '">版本</button>' +
+          '<button class="btn btn-sm" data-moddetail="' + esc(m.id) + '" data-src="' + esc(m.source || 'curseforge') + '" data-ptype="' + esc(m.projectType || 'mod') + '">详情</button>' +
           '<button class="btn btn-sm" data-unfav="' + esc(m.id) + '">☆</button>' +
         '</div>' +
       '</div>';
@@ -1388,7 +1391,7 @@
     const list = $('#modResults');
     if (!results.length) { list.innerHTML = '<p class="empty">没有找到结果。</p>'; return; }
     list.innerHTML = results.map((m) =>
-      '<div class="mod-item">' +
+      '<div class="mod-item mod-item-click" data-moddetail="' + esc(m.id) + '" data-src="' + esc(m.source || 'curseforge') + '" data-ptype="' + esc(m.projectType || modType()) + '">' +
         (m.iconUrl ? '<img class="mod-icon" src="' + esc(m.iconUrl) + '" alt="" loading="lazy">' : '<div class="mod-icon"></div>') +
         '<div class="mod-info">' +
           '<div class="mod-title">' + esc(m.title) + '</div>' +
@@ -1399,7 +1402,7 @@
         '</div>' +
         '<div class="mod-actions">' +
           '<button class="btn btn-sm btn-primary" data-modinstall="' + esc(m.id) + '" data-src="' + esc(m.source || 'curseforge') + '" data-ptype="' + esc(m.projectType || modType()) + '">安装</button>' +
-          '<button class="btn btn-sm" data-modview="' + esc(m.id) + '" data-src="' + esc(m.source || 'curseforge') + '" data-ptype="' + esc(m.projectType || modType()) + '">版本</button>' +
+          '<button class="btn btn-sm" data-moddetail="' + esc(m.id) + '" data-src="' + esc(m.source || 'curseforge') + '" data-ptype="' + esc(m.projectType || modType()) + '">详情</button>' +
           '<button class="btn btn-sm" data-fav="' + esc(m.id) + '">' +
             ((state.modFavorites || []).some((f) => f.id === m.id && f.source === m.source) ? '★' : '☆') +
           '</button>' +
@@ -1408,35 +1411,285 @@
     ).join('');
   }
 
-  async function showModVersions(projectId, source, projectType) {
-    const mod = findProject(projectId);
-    const gv = $('#modGameVersion') ? $('#modGameVersion').value : '';
-    const src = source || (mod && mod.source) || modSource();
-    const ptype = projectType || (mod && mod.projectType) || modType();
-    try {
-      const versions = await bmcl.getModVersions(src, projectId, gv || undefined);
-      const list = $('#modResults');
-      if (!versions.length) {
-        list.innerHTML = '<p class="empty">' + esc(mod ? mod.title : projectId) +
-          ' 没有适配当前游戏版本的文件。可在上方把「游戏版本」设为全部再试。</p>';
-        return;
+  // ===== 资源详情页（PCL 风格）=====
+  const TRANSLATE_LANG_NAMES = {
+    'zh-CN': '简体中文', 'zh-TW': '繁體中文', 'zh-HK': '繁體中文',
+    'en-US': 'English', 'en-GB': 'English', 'en-AU': 'English',
+    'ja-JP': '日本語', 'de-DE': 'Deutsch'
+  };
+
+  function targetLocale() {
+    const lang = (state.settings && state.settings.language) || 'auto';
+    if (lang !== 'auto') return lang;
+    return (window.BMCL_I18N && window.BMCL_I18N.getLocale()) || document.documentElement.lang || 'zh-CN';
+  }
+
+  function countCjk(text) {
+    return (String(text || '').match(/[\u3400-\u9fff\uf900-\ufaff]/g) || []).length;
+  }
+
+  function looksEnglish(text) {
+    const plain = String(text || '')
+      .replace(/```[\s\S]*?```/g, ' ')
+      .replace(/!\[[^\]]*\]\([^)]*\)/g, ' ')
+      .replace(/https?:\/\/\S+/g, ' ');
+    return countCjk(plain) < 12 && (plain.match(/[A-Za-z]/g) || []).length > 40;
+  }
+
+  function sanitizeHtml(html) {
+    const box = document.createElement('div');
+    box.innerHTML = String(html || '');
+    box.querySelectorAll('script,style,iframe,object,embed,link,meta,form,input,button,textarea').forEach((node) => node.remove());
+    box.querySelectorAll('*').forEach((node) => {
+      Array.from(node.attributes).forEach((attr) => {
+        const name = attr.name.toLowerCase();
+        if (name.startsWith('on')) node.removeAttribute(attr.name);
+        if ((name === 'href' || name === 'src') && /^\s*javascript:/i.test(attr.value)) node.removeAttribute(attr.name);
+      });
+    });
+    return box.innerHTML;
+  }
+
+  function markdownToHtml(markdown) {
+    const lines = String(markdown || '').replace(/\r\n/g, '\n').split('\n');
+    const out = [];
+    let list = '';
+    let inCode = false;
+    const inline = (text) => esc(text)
+      .replace(/!\[([^\]]*)\]\((https?:\/\/[^\s)]+)\)/g, '<img alt="$1" src="$2" loading="lazy">')
+      .replace(/\[([^\]]+)\]\((https?:\/\/[^\s)]+)\)/g, '<a href="$2" target="_blank" rel="noreferrer">$1</a>')
+      .replace(/`([^`]+)`/g, '<code>$1</code>')
+      .replace(/\*\*([^*]+)\*\*/g, '<b>$1</b>');
+    const closeList = () => { if (list) { out.push('</' + list + '>'); list = ''; } };
+    for (const line of lines) {
+      const text = line.trim();
+      if (/^```/.test(text)) {
+        closeList();
+        out.push(inCode ? '</code></pre>' : '<pre><code>');
+        inCode = !inCode;
+        continue;
       }
-      list.innerHTML = '<div class="version-item"><b>' + esc(mod ? mod.title : projectId) + ' — 可用文件（' + versions.length + '）</b></div>' +
-        versions.slice(0, 40).map((v) =>
-          '<div class="version-item">' +
-            '<div class="v-left">' +
-              '<span class="v-id">' + esc(v.versionNumber || v.name) + '</span>' +
-              '<span class="v-meta">' + esc((v.gameVersions || []).slice(0, 5).join(', ')) + '</span>' +
-              '<span class="v-meta">' + esc((v.loaders || []).map(String).join(', ')) +
-                ' · ' + ((v.fileSize || 0) / 1024 / 1024).toFixed(2) + ' MB</span>' +
-            '</div>' +
-            '<button class="btn btn-sm btn-primary" data-modfile="' + esc(v.fileUrl) + '" data-fn="' + esc(v.fileName) +
-              '" data-ptype="' + esc(ptype) + '">下载</button>' +
-          '</div>'
-        ).join('');
-    } catch (err) {
-      toast('获取文件列表失败：' + err.message, 'error');
+      if (inCode) { out.push(esc(line)); continue; }
+      if (!text) { closeList(); continue; }
+      const heading = text.match(/^(#{1,6})\s+(.*)$/);
+      if (heading) {
+        closeList();
+        const level = Math.min(4, heading[1].length + 2);
+        out.push('<h' + level + '>' + inline(heading[2]) + '</h' + level + '>');
+        continue;
+      }
+      const bullet = text.match(/^[-*+]\s+(.*)$/);
+      if (bullet) {
+        if (list !== 'ul') { closeList(); out.push('<ul>'); list = 'ul'; }
+        out.push('<li>' + inline(bullet[1]) + '</li>');
+        continue;
+      }
+      const ordered = text.match(/^\d+[.)]\s+(.*)$/);
+      if (ordered) {
+        if (list !== 'ol') { closeList(); out.push('<ol>'); list = 'ol'; }
+        out.push('<li>' + inline(ordered[1]) + '</li>');
+        continue;
+      }
+      if (/^>/.test(text)) {
+        closeList();
+        out.push('<blockquote>' + inline(text.replace(/^>\s?/, '')) + '</blockquote>');
+        continue;
+      }
+      if (/^(-{3,}|\*{3,}|_{3,})$/.test(text)) { closeList(); out.push('<hr>'); continue; }
+      closeList();
+      out.push('<p>' + inline(text) + '</p>');
     }
+    closeList();
+    if (inCode) out.push('</code></pre>');
+    return out.join('');
+  }
+
+  function renderProjectBody(raw) {
+    const text = String(raw || '').trim();
+    if (!text) return '<p class="md-empty">该项目没有填写简介。</p>';
+    if (/<\/?(p|div|br|h[1-6]|ul|ol|li|img|a|table|strong|em)\b/i.test(text)) return sanitizeHtml(text);
+    return markdownToHtml(text);
+  }
+
+  function translationKey(project) {
+    return 'bmcl.trans.' + project.source + '.' + project.id + '.' + targetLocale();
+  }
+
+  function readTranslation(key) {
+    try {
+      const data = JSON.parse(localStorage.getItem(key) || 'null');
+      return data && data.text ? data : null;
+    } catch { return null; }
+  }
+
+  function writeTranslation(key, value) {
+    try { localStorage.setItem(key, JSON.stringify(value)); } catch { /* 忽略容量问题 */ }
+  }
+
+  function closeModDetail() {
+    state.modDetail = null;
+    const view = $('#modDetailView');
+    const list = $('#modListView');
+    if (view) { view.classList.add('hidden'); view.innerHTML = ''; }
+    if (list) list.classList.remove('hidden');
+  }
+
+  async function openModDetail(projectId, source, projectType) {
+    const cached = findProject(projectId);
+    const src = source || (cached && cached.source) || modSource();
+    const ptype = projectType || (cached && cached.projectType) || modType();
+    const project = Object.assign({
+      id: String(projectId), source: src, projectType: ptype, title: String(projectId),
+      description: '', iconUrl: '', author: '', downloads: 0, categories: []
+    }, cached || {}, { id: String(projectId), source: src, projectType: ptype });
+    state.modDetail = {
+      project, detail: null, versions: null, translation: null,
+      translating: false, error: '', versionError: '', showOriginal: false
+    };
+    const view = $('#modDetailView');
+    const list = $('#modListView');
+    if (view) view.classList.remove('hidden');
+    if (list) list.classList.add('hidden');
+    renderModDetail();
+    try {
+      const detail = await bmcl.getModDetail(src, projectId);
+      if (!state.modDetail) return;
+      state.modDetail.detail = detail || null;
+      renderModDetail();
+      maybeTranslateDetail();
+    } catch (err) {
+      if (!state.modDetail) return;
+      state.modDetail.error = err.message;
+      renderModDetail();
+    }
+    try {
+      const gv = $('#modGameVersion') ? $('#modGameVersion').value : '';
+      const versions = await bmcl.getModVersions(src, projectId, gv || undefined);
+      if (!state.modDetail) return;
+      state.modDetail.versions = versions || [];
+      renderModDetail();
+    } catch (err) {
+      if (!state.modDetail) return;
+      state.modDetail.versionError = err.message;
+      renderModDetail();
+    }
+  }
+
+  async function maybeTranslateDetail() {
+    const st = state.modDetail;
+    if (!st || !st.detail) return;
+    const raw = String(st.detail.body || st.detail.description || '').trim();
+    const locale = targetLocale();
+    if (!raw || locale.startsWith('en') || !looksEnglish(raw)) return;
+    const key = translationKey(st.project);
+    const cached = readTranslation(key);
+    if (cached) {
+      st.translation = cached;
+      renderModDetail();
+      return;
+    }
+    st.translating = true;
+    st.translateError = '';
+    renderModDetail();
+    try {
+      const res = await bmcl.aiTranslate({ text: raw.slice(0, 6000), target: locale });
+      if (state.modDetail !== st) return;
+      st.translation = { text: res.text, truncated: Boolean(res.truncated) };
+      writeTranslation(key, st.translation);
+    } catch (err) {
+      if (state.modDetail !== st) return;
+      st.translateError = err.message || '翻译失败';
+    } finally {
+      if (state.modDetail === st) {
+        st.translating = false;
+        renderModDetail();
+      }
+    }
+  }
+
+  function mdStat(label, value) {
+    return '<div class="md-stat"><b>' + esc(value) + '</b><span>' + esc(label) + '</span></div>';
+  }
+
+  function renderDetailVersions(st) {
+    if (st.versionError) return '<p class="md-empty">获取版本失败：' + esc(st.versionError) + '</p>';
+    if (st.versions === null) return '<p class="md-empty">正在获取可用版本…</p>';
+    if (!st.versions.length) return '<p class="md-empty">没有适配当前游戏版本的文件，可在列表上方把游戏版本设为「全部版本」后再试。</p>';
+    return st.versions.slice(0, 60).map((v) =>
+      '<div class="md-version">' +
+        '<div class="v-left">' +
+          '<span class="v-id">' + esc(v.versionNumber || v.name) + '</span>' +
+          '<span class="v-meta">' + esc((v.gameVersions || []).slice(0, 6).join(', ')) + '</span>' +
+          '<span class="v-meta">' + esc((v.loaders || []).map(String).join(', ')) +
+            ' · ' + ((v.fileSize || 0) / 1024 / 1024).toFixed(2) + ' MB' +
+            (v.datePublished ? ' · ' + esc(String(v.datePublished).slice(0, 10)) : '') + '</span>' +
+        '</div>' +
+        '<button class="btn btn-sm btn-primary" data-modfile="' + esc(v.fileUrl) + '" data-fn="' + esc(v.fileName) +
+          '" data-ptype="' + esc(st.project.projectType || modType()) + '">下载</button>' +
+      '</div>'
+    ).join('');
+  }
+
+  function renderModDetail() {
+    const view = $('#modDetailView');
+    const st = state.modDetail;
+    if (!view || !st) return;
+    const p = Object.assign({}, st.project, st.detail || {});
+    const meta = modMeta(p.projectType || modType());
+    const localeName = TRANSLATE_LANG_NAMES[targetLocale()] || '简体中文';
+    const translated = st.translation && !st.showOriginal;
+    const bodyText = translated ? st.translation.text : (p.body || p.description || '');
+    const gallery = (p.gallery || []).filter((g) => g && g.url).slice(0, 8);
+    const stateText = st.translating
+      ? '<span class="md-state">正在用 AI 翻译为' + esc(localeName) + '…</span>'
+      : st.translation
+        ? '<span class="md-state">' + (st.showOriginal ? '当前显示原文' : '已由 AI 翻译为' + esc(localeName)) + '</span>' +
+          '<button class="btn btn-sm" data-mdtrans="1">' + (st.showOriginal ? '查看译文' : '查看原文') + '</button>'
+        : st.translateError
+          ? '<span class="md-state">翻译失败，显示原文</span>'
+          : '';
+
+    view.innerHTML = '<div class="mod-detail">' +
+      '<div class="md-bar">' +
+        '<button class="btn btn-sm" data-mdback="1">← 返回列表</button>' +
+        '<span class="hint">' + esc(meta.title) + '详情 · ' + esc(p.source === 'modrinth' ? 'Modrinth' : 'CurseForge') + '</span>' +
+      '</div>' +
+      '<div class="md-hero">' +
+        (p.iconUrl ? '<img class="md-icon" src="' + esc(p.iconUrl) + '" alt="">' : '<div class="md-icon"></div>') +
+        '<div class="md-head">' +
+          '<div class="md-title">' + esc(p.title || p.id) + '</div>' +
+          '<div class="md-sub">' + esc(p.author || '未知作者') + ' · 下载量 ' + fmtDownloads(p.downloads) +
+            (p.license ? ' · 协议 ' + esc(p.license) : '') + '</div>' +
+          '<div class="md-cats">' + (p.categories || []).slice(0, 8).map((c) => '<span class="mod-cat">' + esc(c) + '</span>').join('') + '</div>' +
+          '<div class="md-actions">' +
+            '<button class="btn btn-sm btn-primary" data-modinstall="' + esc(p.id) + '" data-src="' + esc(p.source) +
+              '" data-ptype="' + esc(p.projectType || modType()) + '">一键安装最新版</button>' +
+            (p.webUrl ? '<button class="btn btn-sm" data-mdopen="' + esc(p.webUrl) + '">在网页查看</button>' : '') +
+            (p.sourceUrl ? '<button class="btn btn-sm" data-mdopen="' + esc(p.sourceUrl) + '">源码</button>' : '') +
+          '</div>' +
+        '</div>' +
+      '</div>' +
+      '<div class="md-stats">' +
+        mdStat('下载量', fmtDownloads(p.downloads)) +
+        mdStat('关注', fmtDownloads(p.followers)) +
+        mdStat('游戏版本', (p.gameVersions || []).slice(-3).join(' / ') || '—') +
+        mdStat('加载器', (p.loaders || []).slice(0, 3).join(' / ') || '—') +
+        mdStat('最近更新', String(p.updated || '').slice(0, 10) || '—') +
+      '</div>' +
+      (st.error ? '<p class="md-empty">详情加载失败：' + esc(st.error) + '</p>' : '') +
+      '<div class="md-section"><span>简介</span>' + stateText + '</div>' +
+      '<div class="md-body">' + renderProjectBody(bodyText) + '</div>' +
+      (st.translation && st.translation.truncated ? '<p class="md-empty">介绍较长，仅翻译了前面一部分。</p>' : '') +
+      (gallery.length
+        ? '<div class="md-section"><span>截图</span></div><div class="md-gallery">' +
+          gallery.map((g) => '<img src="' + esc(g.url) + '" alt="' + esc(g.title || '截图') + '" data-mdopen="' + esc(g.url) + '" loading="lazy">').join('') +
+          '</div>'
+        : '') +
+      '<div class="md-section"><span>可用版本</span>' +
+        (st.versions === null ? '<span class="md-state">正在获取…</span>'
+          : '<span class="md-state">共 ' + (st.versions || []).length + ' 个</span>') + '</div>' +
+      '<div class="md-versions">' + renderDetailVersions(st) + '</div>' +
+    '</div>';
   }
 
   async function quickInstallMod(projectId, source, projectType) {
@@ -2507,20 +2760,6 @@
         quickInstallMod(modInstall.dataset.modinstall, modInstall.dataset.src, modInstall.dataset.ptype);
         return;
       }
-      const modView = e.target.closest('[data-modview]');
-      if (modView) {
-        showModVersions(modView.dataset.modview, modView.dataset.src, modView.dataset.ptype);
-        return;
-      }
-      const modFile = e.target.closest('[data-modfile]');
-      if (modFile) {
-        doInstallMod({
-          fileUrl: modFile.dataset.modfile,
-          fileName: modFile.dataset.fn,
-          projectType: modFile.dataset.ptype || modType()
-        }, modFile);
-        return;
-      }
       const fav = e.target.closest('[data-fav]');
       if (fav) { toggleFavorite(findProject(fav.dataset.fav)); return; }
       const unfav = e.target.closest('[data-unfav]');
@@ -2528,6 +2767,32 @@
         state.modFavorites = (state.modFavorites || []).filter((m) => m.id !== unfav.dataset.unfav);
         saveFavorites();
         renderFavorites();
+        return;
+      }
+      const modView = e.target.closest('[data-moddetail]');
+      if (modView) {
+        openModDetail(modView.dataset.moddetail, modView.dataset.src, modView.dataset.ptype);
+        return;
+      }
+      const mdBack = e.target.closest('[data-mdback]');
+      if (mdBack) { closeModDetail(); return; }
+      const mdTrans = e.target.closest('[data-mdtrans]');
+      if (mdTrans) {
+        if (state.modDetail) {
+          state.modDetail.showOriginal = !state.modDetail.showOriginal;
+          renderModDetail();
+        }
+        return;
+      }
+      const mdOpen = e.target.closest('[data-mdopen]');
+      if (mdOpen) { bmcl.openExternal(mdOpen.dataset.mdopen); return; }
+      const modFile = e.target.closest('[data-modfile]');
+      if (modFile) {
+        doInstallMod({
+          fileUrl: modFile.dataset.modfile,
+          fileName: modFile.dataset.fn,
+          projectType: modFile.dataset.ptype || modType()
+        }, modFile);
         return;
       }
       const quick = e.target.closest('[data-quick]');

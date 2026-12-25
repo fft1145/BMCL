@@ -91,6 +91,7 @@ contextBridge.exposeInMainWorld('bmcl', {
   // 模组
   searchMods: (query, options) => ipcRenderer.invoke('mods:search', query, options),
   getModVersions: (source, projectId, gameVersion) => ipcRenderer.invoke('mods:versions', source, projectId, gameVersion),
+  getModDetail: (source, projectId) => ipcRenderer.invoke('mods:detail', source, projectId),
   installMod: (modVersion, projectType, versionId) => ipcRenderer.invoke('mods:install', modVersion, projectType, versionId),
   listInstalledMods: (type, versionId) => ipcRenderer.invoke('mods:list', type, versionId),
   openModsDir: (type, versionId) => ipcRenderer.invoke('mods:openDir', type, versionId),
@@ -154,6 +155,9 @@ contextBridge.exposeInMainWorld('bmcl', {
   javaRescan: () => ipcRenderer.invoke('java:rescan'),
   javaRemoveDir: (dir) => ipcRenderer.invoke('java:removeDir', dir),
   javaSetDefault: (path) => ipcRenderer.invoke('java:setDefault', path),
+  javaMajorDirs: () => ipcRenderer.invoke('java:majorDirs'),
+  javaSetMajorDir: (major, dir) => ipcRenderer.invoke('java:setMajorDir', major, dir),
+  javaClearMajorDir: (major) => ipcRenderer.invoke('java:clearMajorDir', major),
   javaRuntimes: () => ipcRenderer.invoke('java:runtimes'),
   javaDefaultDir: () => ipcRenderer.invoke('java:defaultDir'),
   javaDownload: (payload) => ipcRenderer.invoke('java:download', payload),
@@ -164,6 +168,7 @@ contextBridge.exposeInMainWorld('bmcl', {
 
   aiChat: (payload) => ipcRenderer.invoke('ai:chat', payload),
   aiCrash: (payload) => ipcRenderer.invoke('ai:crash', payload),
+  aiTranslate: (payload) => ipcRenderer.invoke('ai:translate', payload),
 
   musicSearch: (keyword, page, source) => ipcRenderer.invoke('music:search', keyword, page, source),
   musicResolve: (id, source) => ipcRenderer.invoke('music:resolve', id, source),

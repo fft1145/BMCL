@@ -111,7 +111,7 @@ async function chat(options = {}) {
         model,
         messages: [{ role: 'system', content: system }].concat(messages),
         temperature: 0.3,
-        max_tokens: 1800,
+        max_tokens: Number(options.maxTokens) || 1800,
         stream: false
       }),
       signal: controller.signal
@@ -137,8 +137,10 @@ async function chat(options = {}) {
       throw new Error('AI 回答被截断，请把问题缩短后再试');
     }
     if (!reply) throw new Error('AI 没有返回内容');
+    // 推理型模型会把思考过程放在 <think> 里，对玩家没有意义
+    const cleaned = String(reply).replace(/<think[\s\S]*?<\/think>/gi, '').trim();
     return {
-      reply: String(reply).trim(),
+      reply: cleaned || String(reply).trim(),
       model: data.model || model,
       builtin: cfg.builtin,
       provider: cfg.provider,
@@ -150,6 +152,40 @@ async function chat(options = {}) {
   } finally {
     clearTimeout(timer);
   }
+}
+
+const TRANSLATE_TARGETS = {
+  'zh-CN': '简体中文',
+  'zh-TW': '繁體中文（台灣）',
+  'zh-HK': '繁體中文（香港）',
+  'en-US': 'English',
+  'en-GB': 'English',
+  'en-AU': 'English',
+  'ja-JP': '日本語',
+  'de-DE': 'Deutsch'
+};
+
+/** 把资源介绍翻译成玩家选择的语言 */
+async function translate(options = {}) {
+  const text = String(options.text || '').trim();
+  if (!text) throw new Error('没有需要翻译的内容');
+  const target = TRANSLATE_TARGETS[options.target] || TRANSLATE_TARGETS['zh-CN'];
+  const clipped = text.slice(0, Number(options.maxChars) || 6000);
+  const res = await chat({
+    apiKey: options.apiKey,
+    baseUrl: options.baseUrl,
+    model: options.model,
+    provider: options.provider,
+    maxTokens: 2400,
+    system: [
+      '你是 Minecraft 社区资源简介的翻译器。',
+      '把用户给出的英文介绍翻译成' + target + '，保留模组名、作者名、命令与技术术语原文。',
+      '不要添加解释、不要省略段落，只输出译文。',
+      '原文里的 Markdown 标记（标题、列表、链接）要保留原格式。'
+    ].join(''),
+    messages: [{ role: 'user', content: clipped }]
+  });
+  return { text: res.reply, target, truncated: text.length > clipped.length };
 }
 
 /** 把崩溃诊断结果整理成给 AI 的提问 */
@@ -179,6 +215,8 @@ function resetBuiltinCache() {
 
 module.exports = {
   chat,
+  translate,
+  TRANSLATE_TARGETS,
   buildCrashQuestion,
   resolveConfig,
   fetchBuiltin,

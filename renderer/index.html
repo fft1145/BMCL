@@ -514,6 +514,7 @@
 
         <!-- 模组区 -->
         <div id="modPanel" class="hidden">
+          <div id="modListView">
           <div class="card">
             <div class="card-head"><h2 id="modPanelTitle">模组下载</h2><span class="hint" id="modSourceHint">数据来源：CurseForge + Modrinth</span></div>
             <div class="filter-bar">
@@ -552,6 +553,8 @@
               <p class="empty">尚未安装任何模组。</p>
             </div>
           </div>
+          </div><!-- /modListView -->
+          <div id="modDetailView" class="hidden"></div>
         </div>
 
         <!-- 地图下载（外部站点） -->
@@ -1716,6 +1719,11 @@
                 <span class="fx-hint" id="fxJavaHint"></span>
               </div>
               <div class="fx-dirs" id="fxJavaDirs"></div>
+            </div>
+            <div class="fx-card">
+              <div class="fx-card-title">分版本 Java 目录</div>
+              <p class="fx-hint">给 Java 8 / 17 / 21 / 25 各指定一个目录，启动对应版本时优先使用该目录里的 Java；目录里没有匹配的 Java 时，按大版本回退到其它已扫描目录。</p>
+              <div class="fx-java-majors" id="fxJavaMajors"><p class="fx-hint">正在读取…</p></div>
             </div>
             <div class="fx-card">
               <div class="fx-card-title">检测到的 Java</div>

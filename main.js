@@ -776,9 +776,17 @@ async function launchGame(versionId) {
   progress('检查 Java 环境', 25);
   // 优先用玩家指定的 Java；没指定时，按版本需要的 Java 主版本从扫描结果里自动挑
   const wantedMajor = (json.javaVersion && json.javaVersion.majorVersion) || 8;
-  let javaPath = s.javaPath || '';
   const usable = (s.javaList || []).filter((j) => j && j.ok);
-  if (usable.length) {
+  const majorDir = String((s.javaMajorDirs || {})[wantedMajor] || '');
+  const inMajorDir = majorDir
+    ? usable.filter((j) => path.normalize(String(j.path)).toLowerCase().startsWith(path.normalize(majorDir).toLowerCase()))
+    : [];
+  let javaPath = s.javaPath || '';
+  // 分版本 Java 目录优先：配了对应大版本的目录且目录里有可用 Java，就用它
+  const scoped = inMajorDir.length ? javaScan.pickForMajor(inMajorDir, wantedMajor) : null;
+  if (scoped) {
+    javaPath = scoped.path;
+  } else if (usable.length) {
     const matched = javaPath && usable.find((j) => path.normalize(j.path).toLowerCase() === path.normalize(javaPath).toLowerCase());
     if (!matched) {
       const best = javaScan.pickForMajor(usable, wantedMajor);
@@ -1561,6 +1569,10 @@ function registerIpc() {
       apiKey: s.curseForgeApiKey || ''
     });
   });
+  ipcMain.handle('mods:detail', (e, source, projectId) => {
+    const s = getSettings();
+    return tools.projectDetail(source, projectId, { apiKey: s.curseForgeApiKey || '' });
+  });
   ipcMain.handle('mods:install', (e, modVersion, projectType, versionId) =>
     tools.installMod(modVersion, instanceDataDir(versionId), {
       projectType,
@@ -1720,6 +1732,39 @@ function registerIpc() {
     const s = getSettings();
     return settingsCore.save(settingsFile(), Object.assign(s, { javaPath: String(javaPath || '') }));
   });
+  // 分大版本 Java 目录：Java 8 / 17 / 21 / 25 各记一个目录
+  ipcMain.handle('java:majorDirs', () => getSettings().javaMajorDirs || {});
+  ipcMain.handle('java:setMajorDir', async (e, major, dir) => {
+    const majorNum = Number(major) || 0;
+    if (!settingsCore.JAVA_MAJORS.includes(majorNum)) throw new Error('不支持的 Java 大版本：' + major);
+    const target = String(dir || '').trim();
+    if (!target) throw new Error('目录不能为空');
+    const s = getSettings();
+    const found = await javaScan.scanJavaDir(target);
+    const merged = javaScan.mergeScans(s.javaList, found);
+    const dirs = Array.from(new Set([].concat(s.javaDirs || [], [target])));
+    const majorDirs = Object.assign({}, s.javaMajorDirs, { [majorNum]: target });
+    const matched = javaScan.pickForMajor(found, majorNum);
+    const patch = { javaDirs: dirs, javaList: merged, javaMajorDirs: majorDirs };
+    if (matched && !s.javaPath) patch.javaPath = matched.path;
+    settingsCore.save(settingsFile(), Object.assign(s, patch));
+    log('Java ' + majorNum + ' 目录：' + target + '，找到 ' + found.length + ' 个 Java', 'ok');
+    return {
+      javaMajorDirs: majorDirs,
+      javaDirs: dirs,
+      javaList: merged,
+      javaPath: patch.javaPath || s.javaPath,
+      found: found.length,
+      java: matched || null
+    };
+  });
+  ipcMain.handle('java:clearMajorDir', (e, major) => {
+    const majorNum = Number(major) || 0;
+    const s = getSettings();
+    const majorDirs = Object.assign({}, s.javaMajorDirs, { [majorNum]: '' });
+    const saved = settingsCore.save(settingsFile(), Object.assign(s, { javaMajorDirs: majorDirs }));
+    return { javaMajorDirs: saved.javaMajorDirs };
+  });
   // 可下载的 Java 运行时（照搬 PCL CE 的 java-runtime 清单）
   ipcMain.handle('java:runtimes', async () => javaDownload.listRuntimes({ source: getSettings().source }));
   ipcMain.handle('java:defaultDir', () => path.join(userData(), 'java'));
@@ -1830,6 +1875,18 @@ function registerIpc() {
       model: p.model || s.aiModel,
       baseUrl: p.baseUrl || s.aiBaseUrl,
       messages: p.messages,
+      provider: p.provider || 'minimax'
+    });
+  });
+  ipcMain.handle('ai:translate', async (e, payload) => {
+    const s = getSettings();
+    const p = payload || {};
+    return aiCore.translate({
+      text: p.text,
+      target: p.target,
+      apiKey: p.apiKey || s.aiApiKey,
+      model: p.model || s.aiModel,
+      baseUrl: p.baseUrl || s.aiBaseUrl,
       provider: p.provider || 'minimax'
     });
   });

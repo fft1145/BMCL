@@ -1001,12 +1001,89 @@
     }
   }
 
+  /* ---------------- Java 分版本目录 ---------------- */
+  const JAVA_MAJOR_SLOTS = [8, 17, 21, 25];
+
+  function sameDirPrefix(dir, javaPath) {
+    if (!dir || !javaPath) return false;
+    const normalize = (p) => String(p).replace(/\\/g, '/').replace(/\/+$/, '').toLowerCase();
+    return normalize(javaPath).startsWith(normalize(dir) + '/');
+  }
+
+  function renderJavaMajors() {
+    const box = $('#fxJavaMajors');
+    if (!box) return;
+    const s = state.settings || {};
+    const dirs = s.javaMajorDirs || {};
+    const list = (s.javaList || []).filter((j) => j && j.ok);
+    box.innerHTML = JAVA_MAJOR_SLOTS.map((major) => {
+      const dir = dirs[major] || dirs[String(major)] || '';
+      const inDir = dir ? list.filter((j) => sameDirPrefix(dir, j.path)) : [];
+      const match = inDir.find((j) => j.major === major) || null;
+      const detail = !dir
+        ? '未指定目录，启动时按大版本自动挑选'
+        : match
+          ? '已识别：' + (match.vendor || 'Java') + ' ' + (match.major || major) + (match.bits ? ' · ' + match.bits + ' 位' : '')
+          : inDir.length
+            ? '目录里没有 Java ' + major + '，现有：' + inDir.map((j) => 'Java ' + (j.major || '?')).join('、')
+            : '目录里还没有扫描到 Java';
+      return '<div class="fx-java-major">' +
+        '<span class="fx-java-badge' + (dir && !match ? ' bad' : '') + '">Java ' + major + '</span>' +
+        '<div class="fx-java-main">' +
+          '<div class="fx-java-major-dir" title="' + esc(dir || '') + '">' + esc(dir || '未指定目录') + '</div>' +
+          '<div class="fx-java-path">' + esc(detail) + '</div>' +
+        '</div>' +
+        '<div class="fx-java-major-actions">' +
+          '<button class="fx-btn fx-btn-mini" data-majorpick="' + major + '">' + (dir ? '更换目录' : '选择目录') + '</button>' +
+          (dir ? '<button class="fx-btn fx-btn-mini" data-majorclear="' + major + '">清除</button>' : '') +
+        '</div>' +
+      '</div>';
+    }).join('');
+
+    $$('[data-majorpick]', box).forEach((btn) => {
+      btn.addEventListener('click', async () => {
+        const major = Number(btn.dataset.majorpick);
+        const dir = await bmcl.pickDirectory('选择 Java ' + major + ' 的目录');
+        if (!dir) return;
+        btn.disabled = true;
+        try {
+          const res = await bmcl.javaSetMajorDir(major, dir);
+          state.settings.javaMajorDirs = res.javaMajorDirs;
+          state.settings.javaDirs = res.javaDirs;
+          state.settings.javaList = res.javaList;
+          if (res.javaPath) state.settings.javaPath = res.javaPath;
+          renderJava();
+          if (res.java) toast('已设置 Java ' + major + ' 目录，识别到 Java ' + (res.java.major || major), 'ok');
+          else toast('目录已记录，但没找到 Java ' + major + '，可以换一个目录', 'error');
+        } catch (err) {
+          toast('设置目录失败：' + err.message, 'error');
+        } finally {
+          btn.disabled = false;
+        }
+      });
+    });
+
+    $$('[data-majorclear]', box).forEach((btn) => {
+      btn.addEventListener('click', async () => {
+        try {
+          const res = await bmcl.javaClearMajorDir(Number(btn.dataset.majorclear));
+          state.settings.javaMajorDirs = res.javaMajorDirs;
+          renderJava();
+          toast('已清除该版本目录', 'ok');
+        } catch (err) {
+          toast('清除失败：' + err.message, 'error');
+        }
+      });
+    });
+  }
+
   /* ---------------- Java 面板 ---------------- */
   async function renderJava() {
     const dirsBox = $('#fxJavaDirs');
     const listBox = $('#fxJavaList');
     if (!dirsBox || !listBox) return;
     const s = state.settings;
+    renderJavaMajors();
     dirsBox.innerHTML = (s.javaDirs || []).length
       ? s.javaDirs.map((dir) =>
         '<div class="fx-dir"><span title="' + esc(dir) + '">' + esc(dir) + '</span>' +
