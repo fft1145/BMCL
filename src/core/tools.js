@@ -9,6 +9,8 @@ const fs = require('node:fs');
 const fsp = fs.promises;
 const path = require('node:path');
 const os = require('node:os');
+const { once } = require('node:events');
+const { finished } = require('node:stream/promises');
 
 function ensureDir(dir) {
   return fsp.mkdir(dir, { recursive: true });
@@ -261,37 +263,61 @@ Categories=Game;`;
   return { path: desktopFile };
 }
 
-/** 通用文件下载（带进度回调） */
+/** 通用文件下载：边下边写盘，大文件不占内存，带进度回调 */
 async function downloadFile(url, destPath, options = {}) {
   const fetchImpl = options.fetchImpl || globalThis.fetch;
   const onProgress = options.onProgress || function () {};
   if (!url || !/^https?:\/\//.test(String(url))) throw new Error('下载地址无效，必须以 http(s):// 开头');
   await ensureDir(path.dirname(destPath));
-  const res = await fetchImpl(url, { headers: options.headers || {} });
-  if (!res.ok) throw new Error('下载失败 HTTP ' + res.status);
+  const headers = Object.assign({
+    'user-agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) BMCL/3.1'
+  }, options.headers || {});
+  const res = await fetchImpl(url, { headers, redirect: 'follow' });
+  if (!res.ok) {
+    const hint = res.status === 403
+      ? '（链接可能已过期，或站点拒绝外部下载，请重新复制下载地址）'
+      : res.status === 404 ? '（文件不存在或链接已失效）' : '';
+    throw new Error('下载失败 HTTP ' + res.status + hint);
+  }
   const total = Number(res.headers.get('content-length')) || 0;
-  const chunks = [];
+  const tmp = destPath + '.part';
+  const out = fs.createWriteStream(tmp);
   let received = 0;
-  if (res.body && typeof res.body.getReader === 'function') {
-    const reader = res.body.getReader();
-    while (true) {
-      const { done, value } = await reader.read();
-      if (done) break;
-      chunks.push(Buffer.from(value));
-      received += value.length;
+  let writeErr = null;
+  out.on('error', (err) => { writeErr = err; });
+  try {
+    if (res.body && typeof res.body.getReader === 'function') {
+      const reader = res.body.getReader();
+      while (true) {
+        const { done, value } = await reader.read();
+        if (done) break;
+        const chunk = Buffer.from(value);
+        received += chunk.length;
+        if (!out.write(chunk)) await once(out, 'drain').catch(() => {});
+        if (writeErr) throw writeErr;
+        onProgress({ received, total });
+      }
+    } else {
+      const buf = Buffer.from(await res.arrayBuffer());
+      received = buf.length;
+      if (!out.write(buf)) await once(out, 'drain').catch(() => {});
+      if (writeErr) throw writeErr;
       onProgress({ received, total });
     }
-  } else {
-    const buf = Buffer.from(await res.arrayBuffer());
-    chunks.push(buf);
-    received = buf.length;
-    onProgress({ received, total });
+    out.end();
+    await finished(out).catch((err) => { throw err; });
+  } catch (err) {
+    out.destroy();
+    try { fs.rmSync(tmp, { force: true }); } catch (_) {}
+    throw err;
   }
-  const buf = Buffer.concat(chunks);
-  const tmp = destPath + '.part';
-  await fsp.writeFile(tmp, buf);
+  if (total && received !== total) {
+    try { fs.rmSync(tmp, { force: true }); } catch (_) {}
+    throw new Error('下载不完整：' + received + ' / ' + total + ' 字节，请重试');
+  }
+  fs.rmSync(destPath, { force: true });
   await fsp.rename(tmp, destPath);
-  return { bytes: buf.length, total, path: destPath };
+  return { bytes: received, total: total || received, path: destPath };
 }
 
 /** 下载玩家皮肤到本地 */

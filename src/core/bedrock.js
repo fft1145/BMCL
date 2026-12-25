@@ -272,7 +272,61 @@ function removeDownload(id) {
   return true;
 }
 
+/* ---------- 实时获取微软当前最新版安装包直链 ---------- */
+// 微软不提供长期有效的直链，只能按需向 Store 分发查询当前最新版；
+// 链接通常几小时后过期，所以每次点「获取最新版」都重新查询。
+const RG_API = 'https://store.rg-adguard.net/api/GetFiles';
+let latestCache = null;
+
+function pickArch(names) {
+  const arch = process.arch === 'arm64' ? 'arm64' : process.arch === 'ia32' ? 'x86' : 'x64';
+  const match = names.find((n) => n.includes('_' + arch + '__'));
+  return match ? arch : 'x64';
+}
+
+function parseStoreHtml(html) {
+  const rows = [];
+  const re = /<a href="([^"]+)" rel="noreferrer">([^<]+)<\/a>[\s\S]*?<td align="center">([^<]*)<\/td><td align="center">[^<]*<\/td><td align="center">([^<]*)<\/td>/g;
+  let m;
+  while ((m = re.exec(html))) {
+    const url = m[1].replace(/&amp;/g, '&').replace(/^http:/i, 'https:');
+    rows.push({ name: m[2], url, expire: m[3].trim(), size: m[4].trim() });
+  }
+  return rows;
+}
+
+async function fetchLatest() {
+  if (latestCache && Date.now() - latestCache.at < 10 * 60 * 1000) return latestCache.data;
+  const res = await fetch(RG_API, {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/x-www-form-urlencoded',
+      'user-agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0 Safari/537.36',
+      referer: 'https://store.rg-adguard.net/'
+    },
+    body: new URLSearchParams({ type: 'ProductId', url: '9NBLGGH2JHXJ', ring: 'RP', lang: 'zh-CN' }).toString()
+  });
+  if (!res.ok) throw new Error('查询微软分发失败 HTTP ' + res.status);
+  const html = await res.text();
+  const rows = parseStoreHtml(html).filter((r) => /\.(appx|appxbundle|msix|msixbundle)$/i.test(r.name));
+  if (!rows.length) throw new Error('微软分发没有返回安装包，可能接口临时不可用，请稍后再试');
+  const versionMatch = rows.map((r) => (r.name.match(/Microsoft\.MinecraftUWP_([\d.]+)_/) || [])[1]).find(Boolean);
+  const arch = pickArch(rows.map((r) => r.name));
+  const main = rows.filter((r) => r.name.startsWith('Microsoft.MinecraftUWP_') && r.name.includes('_' + arch + '__'));
+  const deps = rows.filter((r) => /^Microsoft\.(VCLibs|UI\.Xaml|NET\.Native)/i.test(r.name) && r.name.includes('_' + arch + '__'));
+  if (!main.length) throw new Error('没有找到适用于 ' + arch + ' 的安装包');
+  const data = {
+    version: versionMatch || '',
+    arch,
+    files: main.map((r) => ({ role: 'main', name: r.name, url: r.url, size: r.size }))
+      .concat(deps.map((r) => ({ role: 'dep', name: r.name, url: r.url, size: r.size }))),
+    fetchedAt: Date.now()
+  };
+  latestCache = { at: Date.now(), data };
+  return data;
+}
+
 module.exports = {
   status, launch, openStore, openModsDir, listMods, importFiles, pickAndImport, removeMod, modsDir,
-  initStore, listDownloads, addDownload, removeDownload, refreshRemote
+  initStore, listDownloads, addDownload, removeDownload, refreshRemote, fetchLatest
 };

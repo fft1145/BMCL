@@ -50,6 +50,8 @@ contextBridge.exposeInMainWorld('bmcl', {
     removeMod: (type, id) => ipcRenderer.invoke('bedrock:remove', type, id),
     downloads: () => ipcRenderer.invoke('bedrock:downloads'),
     refresh: () => ipcRenderer.invoke('bedrock:refresh'),
+    latest: () => ipcRenderer.invoke('bedrock:latest'),
+    downloadsDir: () => ipcRenderer.invoke('bedrock:downloadsDir'),
     addDownload: (entry) => ipcRenderer.invoke('bedrock:addDownload', entry),
     removeDownload: (id) => ipcRenderer.invoke('bedrock:removeDownload', id),
     openLink: (url) => ipcRenderer.invoke('bedrock:openLink', url)
@@ -189,6 +191,7 @@ contextBridge.exposeInMainWorld('bmcl', {
   onInstallProgress: (handler) => on('install:progress', handler),
   onUpdateProgress: (handler) => on('update:progress', handler),
   onDownloadProgress: (handler) => on('download:progress', handler),
+  onCustomDownload: (handler) => on('download:custom', handler),
   onOnlineStatus: (handler) => on('online:status', handler),
 
   // 系统信息（用于启动器账号登录时上报）

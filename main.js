@@ -1322,6 +1322,12 @@ function registerIpc() {
     if (typeof url !== 'string' || !/^https:\/\//i.test(url)) throw new Error('链接不合法');
     return shell.openExternal(url);
   });
+  ipcMain.handle('bedrock:latest', () => bedrock.fetchLatest());
+  ipcMain.handle('bedrock:downloadsDir', () => {
+    const dir = path.join(app.getPath('downloads'), 'BMCL-基岩版');
+    fs.mkdirSync(dir, { recursive: true });
+    return dir;
+  });
   ipcMain.handle('game:stop', () => stopGame());
   ipcMain.handle('game:openDir', () => {
     shell.openPath(dataDirs().gameDir);
@@ -1658,9 +1664,13 @@ function registerIpc() {
 
   // ===== 通用下载（自定义文件 / 皮肤）=====
   ipcMain.handle('download:file', async (e, url, destDir, fileName) => {
-    const name = fileName || path.basename(new URL(url).pathname) || 'download.bin';
+    let name = String(fileName || '').trim();
+    if (!name) {
+      try { name = path.basename(new URL(url).pathname); } catch (_) { name = ''; }
+    }
+    name = (name || 'download.bin').replace(/[\\/:*?"<>|]/g, '_');
     const dest = path.join(destDir || instanceDataDir(), name);
-    return tools.downloadFile(url, dest, { onProgress: (p) => send('download:progress', p) });
+    return tools.downloadFile(url, dest, { onProgress: (p) => send('download:custom', p) });
   });
   ipcMain.handle('download:skin', async (e, playerName) => {
     const dest = path.join(dataDirs().gameDir, 'skins', playerName + '.png');

@@ -1042,84 +1042,106 @@
     toast('账号已删除', 'ok');
   }
 
-  // ===== 首次使用登录墙：没有账号就不放行 =====
-  let lwFlow = null;
+  // ===== 首次使用登录墙：登录启动器账号（不是 Minecraft 账号） =====
+  const LW_API = 'https://bmcl26.traesite.cn/api';
+  let lwMode = 'login';
+
+  function launcherToken() {
+    const acc = state.settings && state.settings.launcherAccount;
+    return (acc && acc.token) || '';
+  }
 
   function syncLoginWall() {
     const wall = $('#loginWall');
     if (!wall) return;
-    const need = !state.accounts.length;
+    const need = !launcherToken();
     wall.classList.toggle('show', need);
     if (need) {
-      const input = $('#lwName');
+      const input = $('#lwUser');
       if (input) setTimeout(() => input.focus(), 60);
     }
   }
 
-  async function loginWallOffline() {
-    const input = $('#lwName');
-    const name = (input.value || '').trim();
-    if (!name) { toast('先填一个玩家名再进入', 'error'); input.focus(); return; }
-    if (!/^[A-Za-z0-9_]{1,16}$/.test(name)) { toast('玩家名只能用字母、数字和下划线，最长 16 位', 'error'); input.focus(); return; }
-    const btn = $('#lwOffline');
+  function setLoginWallMode(mode) {
+    lwMode = mode === 'register' ? 'register' : 'login';
+    const register = lwMode === 'register';
+    $('#lwTitle').textContent = register ? '注册 BMCL 启动器账号' : '登录 BMCL 启动器';
+    $('#lwEmailRow').classList.toggle('hidden', !register);
+    $('#lwSubmit').textContent = register ? '注册并登录' : '登录';
+    $('#lwToggle').textContent = register ? '返回登录' : '注册新账号';
+    $('#lwPass').setAttribute('autocomplete', register ? 'new-password' : 'current-password');
+    $('#lwStatus').textContent = '';
+  }
+
+  async function lwApi(path, payload) {
+    const res = await fetch(LW_API + path, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(payload)
+    });
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok || !data.success) throw new Error(data.message || '请求失败（HTTP ' + res.status + '）');
+    return data;
+  }
+
+  function offlineNameFrom(username) {
+    const name = String(username || '').replace(/[^A-Za-z0-9_]/g, '_').slice(0, 16);
+    return name || 'Player';
+  }
+
+  async function loginWallSubmit() {
+    const username = $('#lwUser').value.trim();
+    const password = $('#lwPass').value;
+    const email = $('#lwEmail').value.trim();
+    const status = $('#lwStatus');
+    const btn = $('#lwSubmit');
+    if (!username || !password) { status.textContent = '请填写启动器账号和密码'; return; }
+    if (lwMode === 'register') {
+      if (!email) { status.textContent = '注册需要填写邮箱，用于找回密码'; return; }
+      if (password.length < 6) { status.textContent = '密码至少 6 位'; return; }
+    }
+    if (btn.disabled) return;
     btn.disabled = true;
+    status.textContent = lwMode === 'register' ? '正在注册…' : '正在登录…';
     try {
-      await bmcl.addAccount(name);
+      let data;
+      if (lwMode === 'register') {
+        data = await lwApi('/auth/register', { username, password, email, phone: '' });
+      } else {
+        const osInfo = await bmcl.getOsInfo().catch(() => ({ platform: 'unknown', version: '' }));
+        const clientIp = await bmcl.getClientIp().catch(() => '');
+        data = await lwApi('/auth/login', {
+          username,
+          password,
+          ip: clientIp,
+          os: osInfo.platform + ' ' + osInfo.version,
+          config: {
+            theme: state.settings.themePreset,
+            language: state.settings.language,
+            memoryMB: state.settings.memoryMB
+          }
+        });
+      }
+      state.settings = await bmcl.saveSettings(Object.assign({}, state.settings, {
+        launcherAccount: {
+          username: data.user.username,
+          token: data.token,
+          premium: data.user.premium,
+          premiumUntil: data.user.premiumUntil
+        }
+      }));
+      // 还没有 Minecraft 账号时，用启动器账号名建一个离线玩家，保证进入后能直接启动
+      if (!state.accounts.length) {
+        try { await bmcl.addAccount(offlineNameFrom(data.user.username)); } catch (_) {}
+      }
       await refreshAccounts();
-      state.settings = await bmcl.getSettings();
-      applySettingsToForm(state.settings);
-      toast('欢迎，' + name, 'ok');
+      document.dispatchEvent(new CustomEvent('bmcl:launcher-account'));
+      status.textContent = '登录成功，正在进入…';
+      toast('欢迎，' + data.user.username, 'ok');
     } catch (err) {
-      toast(err.message, 'error');
+      status.textContent = (lwMode === 'register' ? '注册失败：' : '登录失败：') + err.message;
     } finally {
       btn.disabled = false;
-    }
-  }
-
-  async function loginWallMs() {
-    if (lwFlow) return;
-    const btn = $('#lwMs');
-    btn.disabled = true;
-    $('#lwStatus').textContent = '正在获取登录代码…';
-    try {
-      const flow = await bmcl.msLoginStart();
-      const url = flow.verificationUri || 'https://microsoft.com/devicelogin';
-      $('#lwStatus').textContent = '打开 ' + url + '，输入代码 ' + flow.userCode + '（' + Math.round((flow.expiresIn || 900) / 60) + ' 分钟内有效）';
-      try { await bmcl.openExternal(url); } catch (_) { /* 打不开浏览器时手动复制地址 */ }
-      lwFlow = { flowId: flow.flowId, interval: flow.interval || 5 };
-      scheduleLoginWallPoll();
-    } catch (err) {
-      $('#lwStatus').textContent = '发起登录失败：' + err.message;
-      btn.disabled = false;
-    }
-  }
-
-  function scheduleLoginWallPoll() {
-    if (!lwFlow) return;
-    setTimeout(loginWallPoll, Math.max(3, lwFlow.interval || 5) * 1000);
-  }
-
-  async function loginWallPoll() {
-    if (!lwFlow) return;
-    const flowId = lwFlow.flowId;
-    try {
-      const result = await bmcl.msLoginPoll(flowId);
-      if (result.pending) {
-        if (result.slowDown) lwFlow.interval = (lwFlow.interval || 5) + 5;
-        scheduleLoginWallPoll();
-        return;
-      }
-      lwFlow = null;
-      $('#lwStatus').textContent = '登录成功，正在进入…';
-      await refreshAccounts();
-      state.settings = await bmcl.getSettings();
-      applySettingsToForm(state.settings);
-      toast('欢迎，' + result.account.name, 'ok');
-    } catch (err) {
-      lwFlow = null;
-      $('#lwStatus').textContent = '登录失败：' + err.message + '（可以重试，或改用离线进入）';
-      const btn = $('#lwMs');
-      if (btn) btn.disabled = false;
     }
   }
 
@@ -1504,16 +1526,41 @@
     } catch (err) { toast('创建快捷方式失败：' + err.message, 'error'); }
   }
 
+  function setCustomProgress(stage, received, total) {
+    const wrap = $('#customProgress');
+    if (!wrap) return;
+    wrap.classList.remove('hidden');
+    $('#customProgressStage').textContent = stage || '下载中…';
+    const pct = total ? Math.min(100, Math.round((received / total) * 100)) : 0;
+    $('#customProgressPct').textContent = total
+      ? (received / 1024 / 1024).toFixed(1) + ' / ' + (total / 1024 / 1024).toFixed(1) + ' MB · ' + pct + '%'
+      : (received / 1024 / 1024).toFixed(1) + ' MB';
+    $('#customProgressBar').style.width = (total ? pct : 0) + '%';
+  }
+
   async function customDownload() {
     const url = $('#customUrl').value.trim();
     const dir = $('#customSaveDir').value.trim();
     const name = $('#customFileName').value.trim() || undefined;
     if (!url) { toast('请输入下载地址', 'error'); return; }
+    if (!/^https?:\/\//i.test(url)) { toast('下载地址必须以 http(s):// 开头', 'error'); return; }
     if (!dir) { toast('请先选择保存目录', 'error'); return; }
+    const btn = $('#btnCustomDownload');
+    if (btn.disabled) return;
+    btn.disabled = true;
+    btn.textContent = '下载中…';
+    setCustomProgress('正在连接…', 0, 0);
     try {
       const r = await bmcl.downloadFile(url, dir, name);
+      setCustomProgress('下载完成', r.bytes, r.bytes);
       toast('下载完成：' + (r.bytes / 1024 / 1024).toFixed(2) + ' MB → ' + r.path, 'ok');
-    } catch (err) { toast('下载失败：' + err.message, 'error'); }
+    } catch (err) {
+      setCustomProgress('下载失败：' + err.message, 0, 0);
+      toast('下载失败：' + err.message, 'error');
+    } finally {
+      btn.disabled = false;
+      btn.textContent = '开始下载';
+    }
   }
 
   async function pickSaveDir() {
@@ -2190,6 +2237,53 @@
       }));
     }
 
+    async function loadBedrockLatest() {
+      const btn = $('#bpLatestLoad');
+      const listEl = $('#bpLatestList');
+      if (!btn || !listEl) return;
+      if (btn.disabled) return;
+      btn.disabled = true;
+      btn.textContent = '查询中…';
+      listEl.innerHTML = '<p class="bp-empty">正在向微软分发查询当前最新版…</p>';
+      try {
+        const data = await bmcl.bedrock.latest();
+        const files = (data && data.files) || [];
+        if (!files.length) throw new Error('没有返回可下载的文件');
+        const deps = files.filter((f) => f.role === 'dep');
+        const main = files.filter((f) => f.role !== 'dep');
+        const ordered = deps.concat(main);
+        listEl.innerHTML = '<p class="bp-empty">最新版本 <b>' + escHtml(data.version || '未知') + '</b> · ' + escHtml(data.arch) +
+          ' · 链接几小时后失效，失效后重新点「获取最新版」。</p>' +
+          ordered.map((f) =>
+            '<div class="bp-item"><span class="bp-kind">' + (f.role === 'dep' ? '依赖' : '主程序') + '</span>' +
+            '<span class="bp-name">' + escHtml(f.name) + '</span>' +
+            '<span class="bp-name">' + escHtml(f.size || '') + '</span>' +
+            '<button class="bp-get bp-file-get" data-url="' + escHtml(f.url) + '" data-name="' + escHtml(f.name) + '">下载</button></div>'
+          ).join('');
+        listEl.querySelectorAll('.bp-file-get').forEach((el) => el.addEventListener('click', async () => {
+          if (el.disabled) return;
+          el.disabled = true;
+          el.textContent = '下载中…';
+          try {
+            const dir = await bmcl.bedrock.downloadsDir();
+            const r = await bmcl.downloadFile(el.dataset.url, dir, el.dataset.name);
+            toast('已下载到 ' + r.path, 'ok');
+            bmcl.openPath(dir);
+          } catch (err) {
+            toast('下载失败：' + err.message, 'error');
+          } finally {
+            el.disabled = false;
+            el.textContent = '下载';
+          }
+        }));
+      } catch (err) {
+        listEl.innerHTML = '<p class="bp-empty">获取失败：' + escHtml(err.message) + '。可以改用在下方手动添加链接，或点「去 Microsoft Store 安装」。</p>';
+      } finally {
+        btn.disabled = false;
+        btn.textContent = '获取最新版';
+      }
+    }
+
     function gotoBedrock() {
       switchPage('download');
       const tab = document.querySelector('.dl-bmcl-tab[data-mcat="bedrock"]');
@@ -2283,6 +2377,12 @@
         if (r && r.ok) toast('已同步最新清单，共 ' + r.count + ' 个版本', 'ok');
         else toast('同步失败，显示本地缓存（' + ((r && r.count) || 0) + ' 个）', 'error');
       } catch (err) { toast(err.message, 'error'); }
+    });
+    const bpLatestLoadBtn = $('#bpLatestLoad');
+    if (bpLatestLoadBtn) bpLatestLoadBtn.addEventListener('click', loadBedrockLatest);
+    const bpLatestDirBtn = $('#bpLatestDir');
+    if (bpLatestDirBtn) bpLatestDirBtn.addEventListener('click', async () => {
+      try { bmcl.openPath(await bmcl.bedrock.downloadsDir()); } catch (err) { toast(err.message, 'error'); }
     });
     const bpDlAddBtn = $('#bpDlAdd');
     if (bpDlAddBtn) bpDlAddBtn.addEventListener('click', async () => {
@@ -2511,10 +2611,13 @@
     $('#btnSwitchAccount').addEventListener('click', () => $('#accountPanel').classList.toggle('hidden'));
     $('#btnAccountClose').addEventListener('click', () => $('#accountPanel').classList.add('hidden'));
     $('#btnAddAccount').addEventListener('click', addAccount);
-    // 首次使用登录墙
-    $('#lwOffline').addEventListener('click', loginWallOffline);
-    $('#lwMs').addEventListener('click', loginWallMs);
-    $('#lwName').addEventListener('keydown', (e) => { if (e.key === 'Enter') loginWallOffline(); });
+    // 首次使用登录墙（启动器账号）
+    $('#lwSubmit').addEventListener('click', loginWallSubmit);
+    $('#lwToggle').addEventListener('click', () => setLoginWallMode(lwMode === 'login' ? 'register' : 'login'));
+    ['#lwUser', '#lwPass', '#lwEmail'].forEach((sel) => {
+      const el = $(sel);
+      if (el) el.addEventListener('keydown', (e) => { if (e.key === 'Enter') loginWallSubmit(); });
+    });
     $('#btnMsLogin').addEventListener('click', startMsLogin);
     $('#btnMsCancel').addEventListener('click', cancelMsLogin);
     $('#btnMsCopy').addEventListener('click', async () => {
@@ -2765,6 +2868,12 @@
     bmcl.onInstallProgress((p) => showInstallProgress(p.stage, p.done, p.total));
     bmcl.onUpdateProgress((p) => setUpdateProgress(p));
     bmcl.onDownloadProgress(() => {});
+    if (bmcl.onCustomDownload) {
+      bmcl.onCustomDownload((p) => {
+        if (!p) return;
+        setCustomProgress('下载中…', p.received || 0, p.total || 0);
+      });
+    }
     bmcl.onOnlineStatus((s) => renderOnlineStatus(s));
     bmcl.onlineStatus().then(renderOnlineStatus).catch(() => {});
     bmcl.onOnlineScaffoldStatus((s) => renderScaffoldStatus(s));

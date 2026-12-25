@@ -418,6 +418,15 @@
             <p class="bp-tip" id="bpTip">导入的内容包会被解压到 <code>com.mojang</code> 下的行为包 / 资源包 / 世界目录，进入游戏即可看到。</p>
             <div class="bp-mods" id="bpMods"></div>
             <div class="bp-downloads">
+              <h4 class="bp-h4">最新版本下载</h4>
+              <p class="bp-tip">微软只对 Store 客户端开放当前版本的安装包，直链几小时后失效。点「获取最新版」实时取当前最新版，下载后先装依赖包，再装主程序。</p>
+              <div class="row wrap" style="margin:10px 0">
+                <button class="btn btn-primary btn-sm" id="bpLatestLoad">获取最新版</button>
+                <button class="btn btn-sm" id="bpLatestDir">打开下载目录</button>
+              </div>
+              <div class="bp-dl-list" id="bpLatestList"><p class="bp-empty">还没有获取。点「获取最新版」查询微软当前最新版。</p></div>
+            </div>
+            <div class="bp-downloads">
               <h4 class="bp-h4">历史版本下载</h4>
               <p class="bp-tip">下面的地址来自社区分享，指向微软官方分发的安装包；启动器不托管、不转存任何文件。若权利人提出异议，删除对应条目即可。</p>
               <div class="bp-dl-list" id="bpDlList"></div>
@@ -1184,6 +1193,10 @@
               <button class="btn btn-primary" id="btnCustomDownload">开始下载</button>
               <button class="btn" id="btnOpenCustomDir">打开文件夹</button>
             </div>
+            <div class="progress hidden" id="customProgress">
+              <div class="progress-head"><span id="customProgressStage">准备下载…</span><span id="customProgressPct"></span></div>
+              <div class="bar"><i id="customProgressBar" style="width:0%"></i></div>
+            </div>
           </div>
 
           <div class="card">
@@ -1836,21 +1849,28 @@
   </div>
 </div>
 
-<!-- 首次使用登录墙：没有账号时挡住整个界面 -->
+<!-- 首次使用登录墙：登录的是启动器账号，不是 Minecraft 账号 -->
 <div class="login-wall" id="loginWall" role="dialog" aria-modal="true" aria-labelledby="lwTitle">
   <div class="lw-card">
     <div class="lw-brand">
       <img class="lw-logo" src="../build/icon.png" alt="">
       <span class="lw-brand-text"><b>BMCL</b><i>FFT STUDIO</i></span>
     </div>
-    <h2 id="lwTitle">先登录，再开始游戏</h2>
-    <p class="lw-desc">首次使用需要先有一个账号。离线账号填个名字就能进入，之后可以随时在「账号」里绑定微软正版。</p>
+    <h2 id="lwTitle">登录 BMCL 启动器</h2>
+    <p class="lw-desc">这里登录的是启动器账号，与 Minecraft 游戏账号互相独立，用于同步设置、收藏与付费权限。进入后可在「账号」里绑定微软正版或添加离线玩家。</p>
+    <label class="lw-field"><span>启动器账号</span>
+      <input class="input" id="lwUser" placeholder="用户名" autocomplete="username" maxlength="24">
+    </label>
+    <label class="lw-field"><span>密码</span>
+      <input class="input" id="lwPass" type="password" placeholder="密码（至少 6 位）" autocomplete="current-password">
+    </label>
+    <label class="lw-field hidden" id="lwEmailRow"><span>邮箱（注册时用于找回密码）</span>
+      <input class="input" id="lwEmail" type="email" placeholder="you@example.com" autocomplete="email">
+    </label>
     <div class="lw-row">
-      <input class="input" id="lwName" placeholder="离线玩家名（字母 / 数字 / 下划线）" maxlength="16" autocomplete="off">
-      <button class="btn btn-primary" id="lwOffline" type="button">离线进入</button>
+      <button class="btn btn-primary" id="lwSubmit" type="button">登录</button>
+      <button class="btn" id="lwToggle" type="button">注册新账号</button>
     </div>
-    <div class="lw-or"><span>或</span></div>
-    <button class="btn btn-outline btn-block" id="lwMs" type="button">微软正版登录</button>
     <p class="lw-status" id="lwStatus"></p>
   </div>
 </div>

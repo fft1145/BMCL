@@ -1447,6 +1447,14 @@
     syncAccountChannel();
     $('#fxAccountRefresh').addEventListener('click', accountRefresh);
     $('#fxAccountLogout').addEventListener('click', accountLogout);
+    // 登录墙里完成启动器账号登录后，同步刷新「账号」页状态
+    document.addEventListener('bmcl:launcher-account', async () => {
+      try {
+        state.settings = await bmcl.getSettings();
+      } catch (_) { /* 读取失败时保持原状态 */ }
+      renderAccount();
+      applyPremiumGates();
+    });
     $('#fxPaymentSubmit').addEventListener('click', paymentSubmit);
     $('#fxAccountOpenAfdian').addEventListener('click', () => {
       if (bmcl.openExternal) bmcl.openExternal('https://afdian.com/a/fft1145');
