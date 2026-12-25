@@ -92,6 +92,7 @@
     if (!scope) return;
     scope.querySelectorAll('.set-cat').forEach((c) => c.classList.toggle('active', c.dataset.sub === sub));
     scope.querySelectorAll('.set-sub').forEach((s) => s.classList.toggle('active', s.dataset.subbody === sub));
+    if (page === 'settings' && sub === 'data') loadLauncherData();
   }
 
   function setState(running, text) {
@@ -933,6 +934,53 @@
       $('#javaHint').textContent = 'Java ' + result.version + '（主版本 ' + result.major + '）' + resolved;
     } else {
       $('#javaHint').textContent = '未找到可用的 Java：' + (result.message || '');
+    }
+  }
+
+  function fmtBytes(bytes) {
+    const value = Number(bytes) || 0;
+    if (value >= 1024 * 1024 * 1024) return (value / 1024 / 1024 / 1024).toFixed(2) + ' GB';
+    if (value >= 1024 * 1024) return (value / 1024 / 1024).toFixed(1) + ' MB';
+    if (value >= 1024) return Math.round(value / 1024) + ' KB';
+    return value + ' B';
+  }
+
+  // ===== 启动器设置：数据位置与清理 =====
+  async function loadLauncherData() {
+    const list = $('#dataList');
+    if (!list) return;
+    list.innerHTML = '<p class="hint">正在统计…</p>';
+    $('#dataTotal').textContent = '统计中…';
+    try {
+      const info = await bmcl.launcherDataInfo();
+      state.launcherData = info;
+      $('#dataDir').value = info.dir || '';
+      $('#btnDataOpenLauncher').dataset.dir = info.launcherDir || '';
+      $('#dataDirMode').textContent = info.portable ? '跟着启动器' : '系统用户目录';
+      $('#dataDirHint').textContent = info.portable
+        ? '数据保存在启动器旁边的 BMCLData，移动启动器时数据一起走；卸载时可以选择是否删除。'
+        : '启动器目录不可写，数据放在系统用户目录：' + (info.fallbackDir || info.dir);
+      $('#dataTotal').textContent = '共 ' + fmtBytes(info.total);
+      list.innerHTML = (info.items || []).map((item) =>
+        '<div class="data-item">' +
+          '<span class="data-name">' + esc(item.label) + '</span>' +
+          '<span class="data-size">' + (item.size ? fmtBytes(item.size) : '—') + '</span>' +
+        '</div>'
+      ).join('');
+    } catch (err) {
+      list.innerHTML = '<p class="hint">读取失败：' + esc(err.message) + '</p>';
+      $('#dataTotal').textContent = '统计失败';
+    }
+  }
+
+  async function clearLauncherData(key, label) {
+    if (!window.confirm('确定清理' + label + '吗？清理后下次需要时会自动重新生成。')) return;
+    try {
+      const res = await bmcl.launcherClearData(key);
+      toast('已清理' + label + '，释放 ' + fmtBytes(res.freed), 'ok');
+      loadLauncherData();
+    } catch (err) {
+      toast('清理失败：' + err.message, 'error');
     }
   }
 
@@ -2856,6 +2904,30 @@
     $('#btnDiagnose').addEventListener('click', diagnoseNow);
     $('#btnRepairScan').addEventListener('click', scanRepair);
     $('#btnRepairRun').addEventListener('click', runRepair);
+    // 启动器设置：数据目录与清理
+    $('#btnDataOpen').addEventListener('click', () => {
+      const dir = $('#dataDir').value;
+      if (dir) bmcl.openPath(dir);
+    });
+    $('#btnDataCopy').addEventListener('click', async () => {
+      const dir = $('#dataDir').value;
+      if (!dir) return;
+      try {
+        await navigator.clipboard.writeText(dir);
+        toast('数据目录已复制', 'ok');
+      } catch (e) {
+        toast('复制失败', 'error');
+      }
+    });
+    $('#btnDataRefresh').addEventListener('click', loadLauncherData);
+    $('#btnDataOpenLauncher').addEventListener('click', (e) => {
+      const dir = e.currentTarget.dataset.dir || '';
+      if (dir) bmcl.openPath(dir);
+    });
+    $('#btnDataClearLogs').addEventListener('click', () => clearLauncherData('logs', '日志'));
+    $('#btnDataClearCache').addEventListener('click', () => clearLauncherData('cache', '界面缓存'));
+    $('#btnDataClearJava').addEventListener('click', () => clearLauncherData('java', '下载的 Java 运行时'));
+    $('#btnDataClearEasyTier').addEventListener('click', () => clearLauncherData('easytier', '联机组件'));
     $('#setSource').addEventListener('change', () => { state.remote = null; });
     document.querySelectorAll('input[name="uiTheme"]').forEach((r) => {
       r.addEventListener('change', async () => {

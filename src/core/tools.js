@@ -659,6 +659,36 @@ function listInstalledMods(gameDir, type) {
     .sort((a, b) => b.modifiedAt.localeCompare(a.modifiedAt));
 }
 
+/** 递归统计目录占用（字节），出错时按 0 处理 */
+function dirSize(dir) {
+  let total = 0;
+  let entries = [];
+  try {
+    entries = fs.readdirSync(dir, { withFileTypes: true });
+  } catch (e) {
+    return 0;
+  }
+  for (const entry of entries) {
+    const full = path.join(dir, entry.name);
+    try {
+      if (entry.isDirectory()) total += dirSize(full);
+      else if (entry.isFile()) total += fs.statSync(full).size;
+    } catch (e) { /* 文件可能刚被删除 */ }
+  }
+  return total;
+}
+
+/** 统计文件或目录占用；不存在的路径返回 0 */
+function pathSize(target) {
+  if (!target) return 0;
+  try {
+    const st = fs.statSync(target);
+    return st.isDirectory() ? dirSize(target) : st.size;
+  } catch (e) {
+    return 0;
+  }
+}
+
 module.exports = {
   isDirectory,
   normalizeGameDir,
@@ -681,6 +711,8 @@ module.exports = {
   curseForgeFileUrl,
   curseForgeProject,
   projectDetail,
+  dirSize,
+  pathSize,
   searchProjects,
   projectFiles,
   installMod,

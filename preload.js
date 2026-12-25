@@ -146,6 +146,8 @@ contextBridge.exposeInMainWorld('bmcl', {
   // 系统
   openExternal: (url) => ipcRenderer.invoke('shell:open', url),
   openPath: (target) => ipcRenderer.invoke('shell:openPath', target),
+  launcherDataInfo: () => ipcRenderer.invoke('launcher:dataInfo'),
+  launcherClearData: (key) => ipcRenderer.invoke('launcher:clearData', key),
   winMinimize: () => ipcRenderer.invoke('window:minimize'),
   winMaximize: () => ipcRenderer.invoke('window:maximize'),
   winClose: () => ipcRenderer.invoke('window:close'),

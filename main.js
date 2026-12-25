@@ -129,6 +129,29 @@ function skinCacheDir() {
   return path.join(userData(), 'skins', 'cache');
 }
 
+// ===== 启动器数据目录说明（设置 → 启动器设置）=====
+// Chromium 的界面缓存，删掉会自动重建，不影响账号与设置
+const CACHE_SUBDIRS = [
+  'Cache', 'Code Cache', 'GPUCache', 'DawnGraphiteCache', 'DawnWebGPUCache',
+  'ShaderCache', 'blob_storage', 'Crashpad', 'update-tmp'
+];
+
+function launcherDataItems() {
+  const dir = userData();
+  return [
+    { key: 'settings', label: '设置与启动参数', paths: [settingsFile()] },
+    { key: 'accounts', label: '账号与微软登录会话', paths: [path.join(dir, 'accounts.json'), sessionFile()] },
+    { key: 'storage', label: '音乐收藏与界面本地存储', paths: [path.join(dir, 'Local Storage')] },
+    { key: 'skins', label: '皮肤与披风历史', paths: [path.join(dir, 'skins')] },
+    { key: 'wallpapers', label: '自定义背景', paths: [wallpaperDir()] },
+    { key: 'easytier', label: '联机组件（EasyTier）', paths: [path.join(dir, 'EasyTier')] },
+    { key: 'java', label: '下载的 Java 运行时', paths: [path.join(dir, 'java')] },
+    { key: 'logs', label: '日志与崩溃记录', paths: [path.join(dir, 'logs')] },
+    { key: 'cache', label: '界面缓存', paths: CACHE_SUBDIRS.map((name) => path.join(dir, name)) },
+    { key: 'game', label: '启动器内游戏目录', paths: [path.join(dir, 'game')] }
+  ];
+}
+
 /** 把玩家选择的背景复制进数据目录，避免原文件被移动后失效 */
 function importWallpaper(source) {
   const stat = fs.statSync(source);
@@ -1197,6 +1220,44 @@ function registerIpc() {
   ipcMain.handle('notices:fetch', () => fetchNotices());
   ipcMain.handle('preflight', () => preflight());
   ipcMain.handle('settings:get', () => getSettings());
+  ipcMain.handle('launcher:dataInfo', () => {
+    const dir = userData();
+    const items = launcherDataItems().map((item) => ({
+      key: item.key,
+      label: item.label,
+      size: item.paths.reduce((sum, target) => sum + tools.pathSize(target), 0)
+    }));
+    return {
+      dir,
+      launcherDir: LAUNCHER_DIR,
+      portable: DATA_DIR === dir && dir !== DEFAULT_USER_DATA,
+      fallbackDir: DEFAULT_USER_DATA,
+      items,
+      total: items.reduce((sum, item) => sum + item.size, 0)
+    };
+  });
+  ipcMain.handle('launcher:clearData', (e, key) => {
+    const map = {
+      logs: () => [path.join(userData(), 'logs')],
+      cache: () => CACHE_SUBDIRS.map((name) => path.join(userData(), name)),
+      java: () => [path.join(userData(), 'java')],
+      easytier: () => [path.join(userData(), 'EasyTier')]
+    };
+    const pick = map[key];
+    if (!pick) throw new Error('不支持清理这一项');
+    let freed = 0;
+    let failed = 0;
+    for (const target of pick()) {
+      freed += tools.pathSize(target);
+      try {
+        fs.rmSync(target, { recursive: true, force: true });
+      } catch (_) {
+        failed += 1;
+      }
+    }
+    log('清理启动器数据：' + key + '，释放 ' + freed + ' 字节');
+    return { key, freed, failed };
+  });
   ipcMain.handle('settings:save', (e, value) => {
     const current = getSettings();
     // 如果 patch 中没有 launcherAccount，保留当前的，防止意外覆盖
